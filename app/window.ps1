@@ -17,6 +17,8 @@ $preview = New-Object Windows.Forms.CheckBox
 $preview.Text = 'Preview only'
 $reports = New-Object Windows.Forms.Button
 $reports.Text = 'Dossier'
+$update = New-Object Windows.Forms.Button
+$update.Text = 'Update'
 $stop = New-Object Windows.Forms.Button
 $stop.Text = 'Stop'
 $stop.Enabled = $false
@@ -64,7 +66,7 @@ $delay.Controls[0].Add_Paint({ param($spinner,$paint)
     $pen.Dispose()
 })
 $delayPanel.Controls.AddRange(@($delayLabel,$delay))
-$bar.Controls.AddRange(@($start,$preview,$sequence,$stop,$reports,$delayPanel))
+$bar.Controls.AddRange(@($start,$preview,$sequence,$stop,$reports,$update,$delayPanel))
 $sequence.Add_Click({
     $status.Text = 'Starting sequence'
     $sequence.Enabled = $false
@@ -99,16 +101,17 @@ $form.BackColor = '#141210'
 $form.ForeColor = '#EEE2CC'
 $form.Font = New-Object Drawing.Font('Segoe UI',10)
 $form.Padding = New-Object Windows.Forms.Padding(20)
-$form.MinimumSize = New-Object Drawing.Size(740,430)
+$form.MinimumSize = New-Object Drawing.Size(780,430)
 $form.StartPosition = 'CenterScreen'
 $bar.WrapContents = $false
-foreach ($button in @($start,$sequence,$stop,$reports)) {
+foreach ($button in @($start,$sequence,$stop,$reports,$update)) {
     $button.FlatStyle = 'Flat'
     $button.FlatAppearance.BorderSize = 0
     $button.BackColor = '#39332C'
     $button.ForeColor = 'White'
     $button.AutoSize = $true
-    $button.Height = 34
+    $button.AutoSizeMode = 'GrowAndShrink'
+    $button.MinimumSize = New-Object Drawing.Size(60,34)
     $button.Padding = New-Object Windows.Forms.Padding(8,1,8,1)
 }
 $sequence.BackColor = '#E1C9A1'
@@ -193,7 +196,7 @@ function Set-Squircle($control, [int]$radius) {
     $path.Dispose()
     if ($old) { $old.Dispose() }
 }
-foreach ($surface in @($form,$logPanel,$start,$sequence,$stop,$reports,$minimize,$close,$delayPanel)) {
+foreach ($surface in @($form,$logPanel,$start,$sequence,$stop,$reports,$update,$minimize,$close,$delayPanel)) {
     $surface.Tag = if ($surface -eq $form) { 32 } elseif ($surface -eq $logPanel) { 20 } else { 12 }
     $surface.Add_SizeChanged({ param($sender,$eventArgs) Set-Squircle $sender $sender.Tag })
     Set-Squircle $surface $surface.Tag
@@ -268,10 +271,49 @@ $title.Add_Paint({ param($control,$paint)
 })
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 400
+$script:updating = $false
+$script:restartPending = $false
+$update.Add_Click({
+    if ($idleTimer.Enabled) { $idleTimer.Stop(); $log.Clear() }
+    $script:job = Start-Job -ErrorAction SilentlyContinue -ErrorVariable updateError -ScriptBlock {
+        param($appDir,$restartOnly)
+        if (!$restartOnly) {
+            $repo = Split-Path -Parent $appDir
+            $env:GIT_TERMINAL_PROMPT = '0'
+            $env:GCM_INTERACTIVE = 'never'
+            if (!(Get-Command git.exe -ErrorAction SilentlyContinue)) { throw 'Git is required to update this app.' }
+            if (!(Test-Path -LiteralPath (Join-Path $repo '.git'))) { throw 'Open the app from its Git checkout to use Update.' }
+            $changes = & git.exe -C $repo status --porcelain --untracked-files=no 2>&1
+            if ($LASTEXITCODE) { throw ($changes -join [Environment]::NewLine) }
+            if ($changes) { throw 'Save or commit your local changes before updating.' }
+            $before = & git.exe -C $repo rev-parse HEAD
+            & git.exe -C $repo -c http.lowSpeedLimit=1 -c http.lowSpeedTime=30 fetch --quiet 2>&1 | ForEach-Object { "$_" }
+            if ($LASTEXITCODE) { throw 'Could not download updates. See the Git output above.' }
+            & git.exe -C $repo merge --ff-only --no-autostash --no-overwrite-ignore '@{upstream}' 2>&1 | ForEach-Object { "$_" }
+            if ($LASTEXITCODE) { throw 'Could not apply the update. See the Git output above.' }
+            if ($before -eq (& git.exe -C $repo rev-parse HEAD)) { return }
+        }
+        'Restarting with the updated app'
+        & (Join-Path $PSHOME 'powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $appDir 'launch.ps1') 2>&1 |
+            ForEach-Object { "$_" }
+        if ($LASTEXITCODE) { throw 'The update is installed. Click Update to retry the restart.' }
+    } -ArgumentList $PSScriptRoot,$script:restartPending
+    if (!$job) {
+        $status.Text = 'Could not start the update'
+        $log.AppendText("$updateError`r`n")
+        return
+    }
+    $status.Text = 'Checking for updates'
+    $start.Enabled = $false
+    $update.Enabled = $false
+    $script:updating = $true
+    $timer.Start()
+})
 $start.Add_Click({
     if ($idleTimer.Enabled) { $idleTimer.Stop(); $log.Clear() }
     $status.Text = 'Opening Edge'
     $start.Enabled = $false
+    $update.Enabled = $false
     $preview.Enabled = $false
     $delay.Enabled = $false
     $log.AppendText("`r`nOpening Edge...`r`n")
@@ -285,6 +327,25 @@ $start.Add_Click({
 })
 $timer.Add_Tick({
     $done = $job.State -in 'Completed','Failed','Stopped'
+    if ($script:updating) {
+        foreach ($line in @(Receive-Job $job -ErrorAction Continue 2>&1)) {
+            $log.AppendText("$line`r`n")
+            if ($line -eq 'Restarting with the updated app') {
+                $status.Text = "$line"
+                $script:restartPending = $true
+            }
+        }
+        if (!$done) { return }
+        $succeeded = $job.State -eq 'Completed'
+        Remove-Job $job
+        $timer.Stop()
+        $script:updating = $false
+        if ($succeeded -and $script:restartPending) { $form.Close(); return }
+        $status.Text = if ($succeeded) { 'Already up to date' } else { 'Update stopped - see log' }
+        $update.Enabled = $true
+        $start.Enabled = !$script:restartPending
+        return
+    }
     foreach ($line in @(Receive-Job $job 2>&1)) {
         $log.AppendText("$line`r`n")
         switch -Regex ("$line") {
@@ -310,6 +371,7 @@ $timer.Add_Tick({
         Remove-Job $job
         $timer.Stop()
         $start.Enabled = $true
+        $update.Enabled = $true
         $preview.Enabled = $true
         $delay.Enabled = $true
         if ($script:closePending) { $form.Close() }
@@ -320,7 +382,9 @@ $reports.Add_Click({
     if (Test-Path $dir) { Invoke-Item $dir } else { [Windows.Forms.MessageBox]::Show('No reports yet.') }
 })
 $form.Add_FormClosing({param($sender,$eventArgs)
-    if ($timer.Enabled) {
+    if ($script:updating) {
+        $eventArgs.Cancel = $true
+    } elseif ($timer.Enabled) {
         $eventArgs.Cancel = $true
         $script:closePending = $true
         if ($stop.Enabled) { $stop.PerformClick() }

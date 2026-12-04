@@ -7,7 +7,7 @@ Install Git and Microsoft Edge. In PowerShell, run:
 
 Double-click Start.cmd in the repository folder. It sets up the required Bun version and dependencies automatically. The first launch, dependency changes, and new Edge driver downloads need internet access.
 
-To update, close the app, run git pull --ff-only in the repository folder, and open Start.cmd again.
+Click Update in the app to install available updates from Git and restart automatically. The button is available when the patch sequence is idle.
 
 Click Open Edge to open or reuse the dedicated Edge window. Navigate to your NinjaOne `*.rmmservice.com` address, sign in, and open Devices. The app waits for that page before enabling Start. Show the Organization column and set your device filters, then click Start. An empty organization filter includes devices across organizations.
 
