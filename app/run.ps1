@@ -14,11 +14,8 @@ if (Test-Path -LiteralPath $urlFile -PathType Leaf) {
     $configuredOrigin = $ninjaOneUrl.GetLeftPart([UriPartial]::Authority)
     $edgeStartPage = $configuredOrigin
 }
-$bun = Join-Path $PSScriptRoot 'bun.exe'
-if (!(Test-Path -LiteralPath $bun -PathType Leaf)) {
-    $bun = (Get-Command bun.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-    if (!$bun) { throw 'Install Bun first. See Readme.txt.' }
-}
+$bun = $env:FRIEND_BUN_EXE
+if (!$bun -or !(Test-Path -LiteralPath $bun -PathType Leaf)) { throw 'Open the app with Start.cmd to set up Bun.' }
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe","$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe","$env:LOCALAPPDATA\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (!$edge) { throw 'Install Microsoft Edge first.' }
 $data = Join-Path $env:LOCALAPPDATA 'FriendPatchConsole'
@@ -77,7 +74,7 @@ try {
     if (Test-Path -LiteralPath $StopFile) { throw 'Stopped by user.' }
     'Checking the Edge driver...'
     $manager = Join-Path $PSScriptRoot 'node_modules\selenium-webdriver\bin\windows\selenium-manager.exe'
-    if (!(Test-Path -LiteralPath $manager -PathType Leaf)) { throw 'Run bun install --frozen-lockfile in the app folder first.' }
+    if (!(Test-Path -LiteralPath $manager -PathType Leaf)) { throw 'Close the app and run Start.cmd again to repair dependencies.' }
     $env:SE_CACHE_PATH = Join-Path $data 'drivers'
     $managerOutput = Join-Path $session 'driver.json'
     $managerArgs = @('--browser','MicrosoftEdge','--browser-path',('"' + $edge + '"'),'--cache-path',('"' + $env:SE_CACHE_PATH + '"'),'--avoid-stats','--output','json')
