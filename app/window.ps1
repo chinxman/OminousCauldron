@@ -249,21 +249,21 @@ $title.Add_Paint({ param($control,$paint)
     $g.SmoothingMode = 'AntiAlias'
     $g.TranslateTransform(($header.ClientSize.Width / 2 - $control.Left - 20),($control.Height / 2 - 22))
     $pen = New-Object Drawing.Pen($control.ForeColor,1.6)
-    # The eyelids stay centered while the pupil and sight lines track the cursor.
     $lid = 10 * $script:eyeOpen
     $g.DrawPolygon($pen,[Drawing.PointF[]]@([Drawing.PointF]::new(5,22),[Drawing.PointF]::new(20,(22-$lid)),[Drawing.PointF]::new(35,22),[Drawing.PointF]::new(20,(22+$lid))))
-    $sightX = [single](20 + $script:gazeX)
     if ($lid -gt 1) {
+        $pupilX = 20 + $script:gazeX
         $pupilY = 22 + $script:gazeY * $script:eyeOpen
         $pen.Color = '#F3CB88'
-        $g.DrawEllipse($pen,[single]($sightX-3.5),[single]($pupilY-3.5*$script:eyeOpen),[single]7,[single](7*$script:eyeOpen))
-        $g.FillEllipse([Drawing.Brushes]::Cornsilk,[single]($sightX-1),[single]($pupilY-$script:eyeOpen),[single]2,[single](2*$script:eyeOpen))
+        $g.DrawEllipse($pen,[single]($pupilX-3.5),[single]($pupilY-3.5*$script:eyeOpen),[single]7,[single](7*$script:eyeOpen))
+        $g.FillEllipse([Drawing.Brushes]::Cornsilk,[single]($pupilX-1),[single]($pupilY-$script:eyeOpen),[single]2,[single](2*$script:eyeOpen))
     }
     $pen.Color = $control.ForeColor
+    # Keep the scar aligned with the center of the eyelids.
     $topLid = 22 - $lid
     $bottomLid = 22 + $lid
-    $g.DrawLine($pen,$sightX,[single]($topLid - 8),$sightX,[single]($topLid + 2))
-    $g.DrawLine($pen,$sightX,[single]($bottomLid - 2),$sightX,[single]($bottomLid + 8))
+    $g.DrawLine($pen,[single]20,[single]($topLid - 8),[single]20,[single]($topLid + 2))
+    $g.DrawLine($pen,[single]20,[single]($bottomLid - 2),[single]20,[single]($bottomLid + 8))
     $pen.Dispose()
 })
 $timer = New-Object Windows.Forms.Timer
