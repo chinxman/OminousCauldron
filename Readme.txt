@@ -2,8 +2,8 @@ Windows x64 setup
 
 Install Git, Bun, and Microsoft Edge. In PowerShell, run:
 
-    git clone https://github.com/chinxman/Pakillater.git
-    cd Pakillater\app
+    git clone https://github.com/chinxman/OminousCauldron.git
+    cd OminousCauldron\app
     bun install --frozen-lockfile
 
 Double-click Start.cmd in the repository folder. The first run needs internet access to download a driver matching Edge.
