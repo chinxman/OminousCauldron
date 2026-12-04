@@ -1,0 +1,107 @@
+param([bool]$Preview,[string]$StopFile)
+$env:FRIEND_STOP = $StopFile
+$ErrorActionPreference = 'Stop'
+Set-Location $PSScriptRoot
+$urlFile = Join-Path $PSScriptRoot 'ninjaone-url.txt'
+if (!(Test-Path -LiteralPath $urlFile -PathType Leaf)) { throw 'Add your NinjaOne sign-in URL to app\ninjaone-url.txt first.' }
+$ninjaOneUrl = $null
+$urlText = (Get-Content -Raw -LiteralPath $urlFile).Trim()
+if (![uri]::TryCreate($urlText, [UriKind]::Absolute, [ref]$ninjaOneUrl) -or $ninjaOneUrl.Scheme -ne 'https' -or $ninjaOneUrl.UserInfo) {
+    throw 'Enter an HTTPS NinjaOne sign-in URL in app\ninjaone-url.txt.'
+}
+$env:NINJAONE_ORIGIN = $ninjaOneUrl.GetLeftPart([UriPartial]::Authority)
+$bun = Join-Path $PSScriptRoot 'bun.exe'
+if (!(Test-Path -LiteralPath $bun -PathType Leaf)) {
+    $bun = (Get-Command bun.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    if (!$bun) { throw 'Install Bun first. See Readme.txt.' }
+}
+$edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe","$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe","$env:LOCALAPPDATA\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (!$edge) { throw 'Install Microsoft Edge first.' }
+$data = Join-Path $env:LOCALAPPDATA 'FriendPatchConsole'
+$profile = Join-Path $data 'Edge'
+$session = Join-Path $data ([guid]::NewGuid().ToString())
+$null = New-Item -ItemType Directory -Path $session -Force
+$lock = [IO.File]::Open((Join-Path $data 'run.lock'),'OpenOrCreate','ReadWrite','None')
+try {
+    $portFile = Join-Path $profile 'DevToolsActivePort'
+    $port = $null
+    if (Test-Path $portFile) {
+        $old = Get-Content $portFile
+        try {
+            $info = Invoke-RestMethod "http://127.0.0.1:$($old[0])/json/version" -TimeoutSec 1
+            if (([uri]$info.webSocketDebuggerUrl).AbsolutePath -eq $old[1]) { $port = $old[0] }
+        } catch {}
+    }
+    if (!$port) {
+        Start-Process $edge -ArgumentList @('--remote-debugging-port=0', ('--user-data-dir="' + $profile + '"'), $env:NINJAONE_ORIGIN)
+        for ($i=0; $i -lt 60; $i++) {
+            if (Test-Path -LiteralPath $StopFile) { throw 'Stopped by user.' }
+            Start-Sleep -Milliseconds 500
+            if (Test-Path $portFile) {
+                $lines = Get-Content $portFile
+                try {
+                    $info = Invoke-RestMethod "http://127.0.0.1:$($lines[0])/json/version" -TimeoutSec 1
+                    if (([uri]$info.webSocketDebuggerUrl).AbsolutePath -eq $lines[1]) { $port=$lines[0]; break }
+                } catch {}
+            }
+        }
+    }
+    if (!$port) { throw 'Unable to connect to the patching Edge window.' }
+    'Set your device filters, then click Start.'
+    while (!(Test-Path -LiteralPath "$StopFile.start")) {
+        if (Test-Path -LiteralPath $StopFile) { throw 'Stopped by user.' }
+        Start-Sleep -Milliseconds 200
+    }
+    if (Test-Path -LiteralPath $StopFile) { throw 'Stopped by user.' }
+    'Checking the Edge driver...'
+    $manager = Join-Path $PSScriptRoot 'node_modules\selenium-webdriver\bin\windows\selenium-manager.exe'
+    if (!(Test-Path -LiteralPath $manager -PathType Leaf)) { throw 'Run bun install --frozen-lockfile in the app folder first.' }
+    $env:SE_CACHE_PATH = Join-Path $data 'drivers'
+    $managerOutput = Join-Path $session 'driver.json'
+    $managerArgs = @('--browser','MicrosoftEdge','--browser-path',('"' + $edge + '"'),'--cache-path',('"' + $env:SE_CACHE_PATH + '"'),'--avoid-stats','--output','json')
+    $setup = Start-Process -FilePath $manager -ArgumentList $managerArgs -WindowStyle Hidden -RedirectStandardOutput $managerOutput -PassThru
+    try {
+        while (!$setup.WaitForExit(150)) {
+            if (Test-Path -LiteralPath $StopFile) {
+                if (!$setup.HasExited) { $setup.Kill() }
+                throw 'Stopped by user.'
+            }
+        }
+        if ($setup.ExitCode) { throw 'Driver setup failed. Check internet access and retry.' }
+        $json = Get-Content -Raw -LiteralPath $managerOutput
+    } finally { $setup.Dispose() }
+    $env:EDGE_DRIVER_PATH = ($json | ConvertFrom-Json).result.driver_path
+    $env:FRIEND_SCOPE = Join-Path $session 'scope.json'
+    $env:PATCH_RETRY_LEDGER = Join-Path $session 'retry.json'
+    [IO.File]::WriteAllText($env:PATCH_RETRY_LEDGER,'[]')
+    Set-Location $data
+    $reviewCount = 0
+    foreach ($pass in 'os','software','unfiltered') {
+        if (Test-Path -LiteralPath $StopFile) { throw "Stopped by user." }
+        "Pass: $pass"
+        $flags = @('--port',$port)
+        if ($pass -eq 'unfiltered') { $flags += '--unfiltered' } else { $flags += '--patches',$pass }
+        if (!$Preview) { $flags += '--apply' }
+        for ($attempt = 1; $attempt -le 3; $attempt++) {
+            $env:FRIEND_PASS_ATTEMPT = [string]$attempt
+            if (Test-Path -LiteralPath $StopFile) { throw 'Stopped by user.' }
+            # Windows PowerShell jobs can surface native stderr as PowerShell errors.
+            # Let the worker finish writing its report and use its exit code for retries.
+            try {
+                $ErrorActionPreference = 'Continue'
+                & $bun "$PSScriptRoot\approve-patches.ts" @flags 2>&1 | ForEach-Object {
+                    if ("$_" -like 'Skipped for review:*') { $reviewCount++ }
+                    "$_"
+                }
+                $result = $LASTEXITCODE
+            } finally { $ErrorActionPreference = 'Stop' }
+            if (Test-Path -LiteralPath $StopFile) { throw 'Stopped by user.' }
+            if ($result -eq 0) { break }
+            if ($result -ne 75) { throw "$pass stopped. Review the log and reports." }
+            if ($attempt -eq 3) { throw "$pass stopped after three patch dialog mismatches. Review the latest report." }
+            "Patch dialog mismatch. Retrying the $pass pass (attempt $($attempt + 1) of 3)."
+        }
+    }
+    if ($reviewCount) { "All three passes finished with skipped patches. Check Dossier for details." }
+    else { 'All three passes finished.' }
+} finally { $lock.Dispose() }
