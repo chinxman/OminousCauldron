@@ -1,15 +1,19 @@
-param([bool]$Preview,[string]$StopFile)
+param([bool]$Preview,[string]$StopFile,[ValidateRange(0,10000)][int]$DelayMs = 0)
 $env:FRIEND_STOP = $StopFile
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 $urlFile = Join-Path $PSScriptRoot 'ninjaone-url.txt'
-if (!(Test-Path -LiteralPath $urlFile -PathType Leaf)) { throw 'Add your NinjaOne sign-in URL to app\ninjaone-url.txt first.' }
-$ninjaOneUrl = $null
-$urlText = (Get-Content -Raw -LiteralPath $urlFile).Trim()
-if (![uri]::TryCreate($urlText, [UriKind]::Absolute, [ref]$ninjaOneUrl) -or $ninjaOneUrl.Scheme -ne 'https' -or $ninjaOneUrl.UserInfo) {
-    throw 'Enter an HTTPS NinjaOne sign-in URL in app\ninjaone-url.txt.'
+$configuredOrigin = $null
+$edgeStartPage = 'about:blank'
+if (Test-Path -LiteralPath $urlFile -PathType Leaf) {
+    $ninjaOneUrl = $null
+    $urlText = (Get-Content -Raw -LiteralPath $urlFile).Trim()
+    if (![uri]::TryCreate($urlText, [UriKind]::Absolute, [ref]$ninjaOneUrl) -or $ninjaOneUrl.Scheme -ne 'https' -or $ninjaOneUrl.UserInfo) {
+        throw 'Enter an HTTPS NinjaOne sign-in URL in app\ninjaone-url.txt.'
+    }
+    $configuredOrigin = $ninjaOneUrl.GetLeftPart([UriPartial]::Authority)
+    $edgeStartPage = $configuredOrigin
 }
-$env:NINJAONE_ORIGIN = $ninjaOneUrl.GetLeftPart([UriPartial]::Authority)
 $bun = Join-Path $PSScriptRoot 'bun.exe'
 if (!(Test-Path -LiteralPath $bun -PathType Leaf)) {
     $bun = (Get-Command bun.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
@@ -33,7 +37,7 @@ try {
         } catch {}
     }
     if (!$port) {
-        Start-Process $edge -ArgumentList @('--remote-debugging-port=0', ('--user-data-dir="' + $profile + '"'), $env:NINJAONE_ORIGIN)
+        Start-Process $edge -ArgumentList @('--remote-debugging-port=0', ('--user-data-dir="' + $profile + '"'), $edgeStartPage)
         for ($i=0; $i -lt 60; $i++) {
             if (Test-Path -LiteralPath $StopFile) { throw 'Stopped by user.' }
             Start-Sleep -Milliseconds 500
@@ -47,6 +51,24 @@ try {
         }
     }
     if (!$port) { throw 'Unable to connect to the patching Edge window.' }
+    'Waiting for the NinjaOne Devices page in Edge...'
+    $devicesOrigin = $null
+    while (!$devicesOrigin) {
+        if (Test-Path -LiteralPath $StopFile) { throw 'Stopped by user.' }
+        foreach ($tab in (Invoke-RestMethod "http://127.0.0.1:$port/json/list" -TimeoutSec 2)) {
+            if ($tab.type -ne 'page') { continue }
+            $tabUrl = $null
+            if (![uri]::TryCreate($tab.url, [UriKind]::Absolute, [ref]$tabUrl) -or
+                $tabUrl.Scheme -ne 'https' -or $tabUrl.Fragment -cne '#/deviceSearch') { continue }
+            $origin = $tabUrl.GetLeftPart([UriPartial]::Authority)
+            if ($configuredOrigin -and $origin -ne $configuredOrigin) { continue }
+            if (!$configuredOrigin -and $tabUrl.Host -notlike '*.rmmservice.com') { continue }
+            $devicesOrigin = $origin
+            break
+        }
+        if (!$devicesOrigin) { Start-Sleep -Milliseconds 500 }
+    }
+    $env:NINJAONE_ORIGIN = $devicesOrigin
     'Set your device filters, then click Start.'
     while (!(Test-Path -LiteralPath "$StopFile.start")) {
         if (Test-Path -LiteralPath $StopFile) { throw 'Stopped by user.' }
@@ -79,7 +101,7 @@ try {
     foreach ($pass in 'os','software','unfiltered') {
         if (Test-Path -LiteralPath $StopFile) { throw "Stopped by user." }
         "Pass: $pass"
-        $flags = @('--port',$port)
+        $flags = @('--port',$port,'--delay',$DelayMs)
         if ($pass -eq 'unfiltered') { $flags += '--unfiltered' } else { $flags += '--patches',$pass }
         if (!$Preview) { $flags += '--apply' }
         for ($attempt = 1; $attempt -le 3; $attempt++) {

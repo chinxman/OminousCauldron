@@ -6,11 +6,13 @@ Install Git, Bun, and Microsoft Edge. In PowerShell, run:
     cd Pakillater\app
     bun install --frozen-lockfile
 
-Create app\ninjaone-url.txt with your NinjaOne sign-in address, such as https://your-tenant.rmmservice.com. Double-click Start.cmd in the repository folder. The first run needs internet access to download a driver matching Edge.
+Double-click Start.cmd in the repository folder. The first run needs internet access to download a driver matching Edge.
 
 To update, close the app and run git pull --ff-only in the repository folder. If the update changes app\bun.lock, run bun install --frozen-lockfile in the app folder again.
 
-Click Fuse to open Edge. Sign in to NinjaOne, open the Devices list, show the Organization column, and set your device filters. Leave the organization filter empty to include devices across organizations. Click Start in the console to begin. Select Preview only before opening Edge for a read-only run.
+Click Open Edge to open or reuse the dedicated Edge window. Navigate to your NinjaOne `*.rmmservice.com` address, sign in, and open Devices. The app waits for that page before enabling Start. Show the Organization column and set your device filters, then click Start. An empty organization filter includes devices across organizations.
+
+Before clicking Open Edge, select Preview only for a read-only run or adjust Delay (ms) to slow the automation. A delay of 0 adds no pause. To open directly to a specific NinjaOne address or use a custom hostname, put the HTTPS address in app\ninjaone-url.txt.
 
 Leave the Devices tab alone while the three passes run. Pending patches are approved per device. Failed patches use Approve and apply now. Click Stop to end a run. You can reuse the dedicated Edge window for another run.
 

@@ -7,7 +7,7 @@ $bar = New-Object Windows.Forms.FlowLayoutPanel
 $bar.Dock = 'Top'
 $bar.Height = 38
 $start = New-Object Windows.Forms.Button
-$start.Text = 'Fuse'
+$start.Text = 'Open Edge'
 $preview = New-Object Windows.Forms.CheckBox
 $preview.Text = 'Preview only'
 $reports = New-Object Windows.Forms.Button
@@ -19,7 +19,17 @@ $sequence = New-Object Windows.Forms.Button
 $sequence.Text = 'Start'
 $sequence.AutoSize = $true
 $sequence.Enabled = $false
-$bar.Controls.AddRange(@($start,$preview,$sequence,$stop,$reports))
+$delayLabel = New-Object Windows.Forms.Label
+$delayLabel.Text = 'Delay (ms)'
+$delayLabel.AutoSize = $true
+$delayLabel.Margin = New-Object Windows.Forms.Padding(8,10,4,0)
+$delay = New-Object Windows.Forms.NumericUpDown
+$delay.AccessibleName = 'Delay in milliseconds'
+$delay.Maximum = 10000
+$delay.Increment = 100
+$delay.Width = 68
+$delay.Margin = New-Object Windows.Forms.Padding(0,7,0,0)
+$bar.Controls.AddRange(@($start,$preview,$sequence,$stop,$reports,$delayLabel,$delay))
 $sequence.Add_Click({
     $status.Text = 'Starting sequence'
     $sequence.Enabled = $false
@@ -78,7 +88,7 @@ $title.Height = 58
 $title.Font = New-Object Drawing.Font('Georgia',25,[Drawing.FontStyle]::Bold)
 $title.ForeColor = '#E1C9A1'
 $status = New-Object Windows.Forms.Label
-$status.Text = 'Ready to fuse'
+$status.Text = 'Ready to open Edge'
 $status.Dock = 'Top'
 $status.Height = 34
 $status.ForeColor = '#C3AF91'
@@ -203,10 +213,14 @@ $start.Add_Click({
     $status.Text = 'Opening Edge'
     $start.Enabled = $false
     $preview.Enabled = $false
+    $delay.Enabled = $false
     $log.AppendText("`r`nOpening Edge...`r`n")
     $script:stopFile = Join-Path $env:TEMP (([guid]::NewGuid().ToString()) + ".stop")
     $stop.Enabled = $true
-    $script:job = Start-Job -ScriptBlock { param($worker,$previewMode,$signal) & $worker $previewMode $signal } -ArgumentList "$PSScriptRoot\run.ps1",$preview.Checked,$script:stopFile
+    $script:job = Start-Job -ScriptBlock {
+        param($worker,$previewMode,$signal,$delayMs)
+        & $worker $previewMode $signal $delayMs
+    } -ArgumentList "$PSScriptRoot\run.ps1",$preview.Checked,$script:stopFile,([int]$delay.Value)
     $timer.Start()
 })
 $timer.Add_Tick({
@@ -214,6 +228,7 @@ $timer.Add_Tick({
     foreach ($line in @(Receive-Job $job 2>&1)) {
         $log.AppendText("$line`r`n")
         switch -Regex ("$line") {
+            '^Waiting for the NinjaOne Devices page' { $status.Text = 'Waiting for the Devices page' }
             '^Set your device filters' { $status.Text = 'Waiting for you to start' }
             '^Checking the Edge driver' { $status.Text = 'Connecting to Edge' }
             '^Pass: os$' { $status.Text = 'Pass 1 of 3   /   OS patches' }
@@ -236,6 +251,7 @@ $timer.Add_Tick({
         $timer.Stop()
         $start.Enabled = $true
         $preview.Enabled = $true
+        $delay.Enabled = $true
         if ($script:closePending) { $form.Close() }
     }
 })
