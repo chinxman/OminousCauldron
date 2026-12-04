@@ -15,6 +15,6 @@ Before clicking Open Edge, select Preview only for a read-only run or adjust Del
 
 Leave the Devices tab alone while the three passes run. Pending patches are approved per device. Failed patches use Approve and apply now. Click Stop to end a run. You can reuse the dedicated Edge window for another run.
 
-Click Dossier to see the JSON reports. Each patch entry includes the organization from its device row. Browser sign-in, reports and downloaded drivers are kept under %LOCALAPPDATA%\FriendPatchConsole on the PC running the tool.
+Click Dossier to open the app\reports folder. Setup creates it when needed, and Git ignores it. Each JSON report includes the organization from the device row. Reports from earlier versions are under %LOCALAPPDATA%\FriendPatchConsole\reports. Browser sign-in and downloaded drivers are kept under %LOCALAPPDATA%\FriendPatchConsole.
 
 If an Apply now dialog names a different patch, the app retries the current pass up to twice. On the third attempt, an unmatched confirmation is canceled, the patch and dialog text are recorded for review, and the pass continues with the remaining patches.

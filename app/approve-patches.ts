@@ -1,5 +1,6 @@
 import { parseArgs } from "node:util";
 import assert from "node:assert/strict";
+import { join } from "node:path";
 import { killDriverService } from "./keep-edge-open.cjs";
 import { By, Key } from "selenium-webdriver";
 import { Driver, Options, ServiceBuilder } from "selenium-webdriver/edge.js";
@@ -641,7 +642,7 @@ try {
   }
   // Killing only msedgedriver disconnects without issuing browser QUIT.
   await killDriverService.call(service).catch(error => report.push({ disconnectError: String(error) }));
-  const path = `reports/patch-${values.apply ? "approvals" : "preview"}-${Date.now()}.json`;
+  const path = join(import.meta.dir, "reports", `patch-${values.apply ? "approvals" : "preview"}-${Date.now()}.json`);
   await Bun.write(path, JSON.stringify({ exitCode: process.exitCode ?? 0, companies, apply: values.apply, report }, null, 2));
   console.log(`Organizations in scope: ${companies.join(", ") || "none verified"}`);
   console.log(`Report: ${path}`);

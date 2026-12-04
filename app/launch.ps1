@@ -62,6 +62,7 @@ try {
             }
             Set-Content -LiteralPath $stamp -Value $expected -Encoding Ascii
         }
+        $null = [IO.Directory]::CreateDirectory((Join-Path $PSScriptRoot 'reports'))
     } finally { $setupLock.Dispose() }
 
     $env:FRIEND_BUN_EXE = $bun

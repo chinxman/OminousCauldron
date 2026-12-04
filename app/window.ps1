@@ -378,8 +378,9 @@ $timer.Add_Tick({
     }
 })
 $reports.Add_Click({
-    $dir = Join-Path $env:LOCALAPPDATA 'FriendPatchConsole\reports'
-    if (Test-Path $dir) { Invoke-Item $dir } else { [Windows.Forms.MessageBox]::Show('No reports yet.') }
+    $dir = Join-Path $PSScriptRoot 'reports'
+    if (Test-Path -LiteralPath $dir -PathType Container) { Invoke-Item -LiteralPath $dir }
+    else { [Windows.Forms.MessageBox]::Show('No reports yet.') }
 })
 $form.Add_FormClosing({param($sender,$eventArgs)
     if ($script:updating) {

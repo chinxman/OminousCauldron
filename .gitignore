@@ -1,3 +1,4 @@
 /app/bun.exe
 /app/node_modules/
+/app/reports/
 /app/ninjaone-url.txt
