@@ -2,7 +2,14 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>OminousCauldron</title><link rel="stylesheet" href="popup.css"></head>
 <body><main>
-  <div class="eye" aria-hidden="true"><svg viewBox="0 0 64 52"><path d="M7 26 32 10 57 26 32 42Z M32 3v12 M32 37v12"/><g id="pupil"><circle cx="32" cy="26" r="5"/><circle class="glint" cx="32" cy="26" r="1.5"/></g></svg></div>
+  <div class="eye" aria-hidden="true"><svg viewBox="0 0 100 76">
+    <defs><radialGradient id="iris"><stop offset="0" stop-color="#ffe3a1"/><stop offset=".55" stop-color="#dc8542"/><stop offset="1" stop-color="#7d3526"/></radialGradient></defs>
+    <path class="rays" d="M50 2v12 M50 62v12 M30 12l5 10 M70 12l-5 10 M22 21l8 6 M78 21l-8 6 M30 64l5-10 M70 64l-5-10"/>
+    <path class="lid-shadow" d="M6 38Q26 14 50 18Q74 14 94 38Q74 62 50 58Q26 62 6 38Z"/>
+    <path class="lid-detail" d="M11 38Q29 22 50 22Q71 22 89 38 M13 40Q31 54 50 54Q69 54 87 40"/>
+    <g id="pupil"><ellipse class="iris" cx="50" cy="38" rx="11" ry="16"/><path class="iris-lines" d="M43 28l3 6 M57 28l-3 6 M43 48l3-6 M57 48l-3-6"/><path class="slit" d="M50 24Q45.5 38 50 52Q54.5 38 50 24Z"/><circle class="glint" cx="47" cy="32" r="1.4"/></g>
+    <path class="lid-front" d="M6 38Q26 14 50 18Q74 14 94 38Q74 62 50 58Q26 62 6 38Z"/>
+  </svg></div>
   <p class="eyebrow">NINJAONE PATCH CONSOLE</p>
   <h1>Ominous<span>Cauldron</span></h1>
   <p class="intro">Open your Devices page, choose your filters, and show the Organization column.</p>
