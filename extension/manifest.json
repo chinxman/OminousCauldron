@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Friend Patch Console Preview",
-  "version": "0.1.0",
-  "description": "Preview visible NinjaOne device patch indicators.",
-  "permissions": ["activeTab", "scripting"],
+  "name": "Friend Patch Console",
+  "version": "0.2.0",
+  "description": "Review and approve NinjaOne patches from the Devices page.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["https://*.rmmservice.com/*"],
   "background": { "service_worker": "background.js" },
   "action": { "default_title": "Friend Patch Console", "default_popup": "popup.html" }
 }

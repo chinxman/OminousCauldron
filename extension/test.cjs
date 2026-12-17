@@ -18,34 +18,67 @@ const assert = require('node:assert/strict');
     const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker', { timeout: 15000 });
     const extensionId = new URL(worker.url()).host;
     const page = context.pages()[0] || await context.newPage();
-    await page.route('https://example.rmmservice.com/**', route => route.fulfill({
-      contentType: 'text/html', body: `<body>1 Results<table><tr data-table-row-id="1" id="device-search-table-1"><td data-test-column-id="name">Test device</td><td data-test-column-id="clientName">Example org</td><td><button aria-label="OS patches">OS</button></td></tr></table></body>`
-    }));
+    const fixture = fs.readFileSync(path.join(extension, 'test-fixture.html'), 'utf8');
+    await page.route('https://example.rmmservice.com/**', route => route.fulfill({ contentType: 'text/html', body: fixture }));
     await page.goto('https://example.rmmservice.com/#/deviceSearch');
-    const source = fs.readFileSync(path.join(extension, 'popup.js'), 'utf8');
-    const inspector = source.slice(source.indexOf('function inspectDevices()'), source.indexOf('scan.addEventListener'));
-    const preview = await page.evaluate(`(${inspector})()`);
-    assert.equal(preview.devices[0].device, 'Test device');
-    assert.equal(preview.devices[0].organization, 'Example org');
-    assert.equal(preview.devices[0].osPatches, true);
-    await page.locator('[data-test-column-id="clientName"]').evaluate(el => el.remove());
-    await assert.rejects(page.evaluate(`(${inspector})()`), /Organization column/);
-    await page.goto('https://example.rmmservice.com/#/other');
-    await assert.rejects(page.evaluate(`(${inspector})()`), /Open a NinjaOne Devices page/);
+    const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ url: 'https://example.rmmservice.com/*' }))[0].id);
+    await worker.evaluate(id => chrome.scripting.executeScript({ target: { tabId: id }, files: ['runner.js'] }), tabId);
+    const send = (type, preview = true, multiplier = 0) => worker.evaluate(({ id, type, preview, multiplier }) => chrome.tabs.sendMessage(id, { source: 'friend-patch', type, preview, multiplier }), { id: tabId, type, preview, multiplier });
+    assert.deepEqual(await send('start'), { ok: true });
+    let state;
+    for (let i = 0; i < 200; i++) {
+      state = await send('status');
+      if (!state.running) break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.equal(state.running, false, 'The workflow should finish');
+    assert.ok(state.lines.includes('All three passes finished.'), state.lines.join('\n'));
+    assert.ok(state.report.some(row => row.status === 'preview'));
+    assert.ok(state.report.some(row => row.status === 'preview failed'));
+    assert.equal(await page.evaluate(() => window.approvals + window.applies), 0, 'Preview must not submit actions');
+    assert.equal(await page.locator('#filters button').count(), 0, 'Final pass removes patch filters');
     const popup = await context.newPage();
-    await popup.addInitScript(result => {
-      chrome.tabs.query = async () => [{ id: 1 }];
-      chrome.scripting.executeScript = async () => [{ result }];
-    }, preview);
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    await popup.getByRole('button', { name: 'Preview this page' }).click();
-    await popup.getByText('Previewed 1 device(s) on this page.').waitFor();
-    assert.equal(await popup.getByText('Test device').count(), 1);
-    assert.equal(await popup.getByRole('button', { name: 'Download report' }).isEnabled(), true);
-    const downloaded = popup.waitForEvent('download');
-    await popup.getByRole('button', { name: 'Download report' }).click();
-    assert.match((await downloaded).suggestedFilename(), /^friend-patch-preview-\d+\.json$/);
-    console.log('Edge extension preview passed.');
+    assert.equal(await popup.getByLabel('Preview only').isChecked(), true);
+    assert.equal(await popup.getByRole('button', { name: 'Report' }).isEnabled(), true);
+    await page.reload();
+    await worker.evaluate(id => chrome.scripting.executeScript({ target: { tabId: id }, files: ['runner.js'] }), tabId);
+    assert.deepEqual(await send('start', false), { ok: true });
+    for (let i = 0; i < 200; i++) {
+      state = await send('status');
+      if (!state.running) break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.equal(state.running, false, 'The apply workflow should finish');
+    assert.ok(state.lines.includes('All three passes finished.'), state.lines.join('\n'));
+    assert.equal(await page.evaluate(() => window.approvals), 1, 'Pending patch should be approved once');
+    assert.equal(await page.evaluate(() => window.applies), 1, 'Failed patch should be applied once');
+    assert.ok(state.report.some(row => row.status === 'approved'));
+    assert.ok(state.report.some(row => row.status === 'approve and apply now requested'));
+    await page.reload();
+    await page.evaluate(() => { window.mismatch = true; });
+    await worker.evaluate(id => chrome.scripting.executeScript({ target: { tabId: id }, files: ['runner.js'] }), tabId);
+    assert.deepEqual(await send('start', false), { ok: true });
+    for (let i = 0; i < 200; i++) {
+      state = await send('status');
+      if (!state.running) break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.equal(state.running, false, 'The mismatch workflow should finish');
+    assert.equal(await page.evaluate(() => window.applies), 0, 'A mismatched confirmation must never be applied');
+    assert.ok(state.report.some(row => row.status === 'skipped: dialog mismatch'), state.lines.join('\n'));
+    await page.reload();
+    await worker.evaluate(id => chrome.scripting.executeScript({ target: { tabId: id }, files: ['runner.js'] }), tabId);
+    assert.deepEqual(await send('start', false, 100), { ok: true });
+    await send('stop');
+    for (let i = 0; i < 50; i++) {
+      state = await send('status');
+      if (!state.running) break;
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    assert.equal(state.running, false, 'Stop should finish the run');
+    assert.equal(await page.evaluate(() => window.approvals + window.applies), 0, 'Stopped run must not submit actions');
+    console.log('Edge extension preview and approval workflows passed on a simulated page.');
   } finally {
     if (context) await context.close();
     const resolved = fs.realpathSync(profile);

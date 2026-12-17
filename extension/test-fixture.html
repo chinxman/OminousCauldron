@@ -1,0 +1,68 @@
+<!doctype html><html><body>
+<div aria-label="Filters"><span id="filters"></span><span id="fs-more-device-filters"><button>Add filter</button></span></div>
+<div id="choices"></div><div id="dialogs"></div><div>1 Results</div>
+<table><tr data-table-row-id="1" id="device-search-table-1"><td data-test-column-id="name">Test device</td><td data-test-column-id="clientName">Example org</td><td data-test-column-id="activities">-</td><td><button id="patches" aria-label="OS patches">OS patches</button></td></tr></table><div id="patch-ui"></div>
+<script>
+  const selected = new Set(['OS', 'Software']);
+  const filters = document.querySelector('#filters');
+  const choices = document.querySelector('#choices');
+  const dialogs = document.querySelector('#dialogs');
+  function showFilters() {
+    filters.replaceChildren();
+    for (const name of selected) {
+      const button = document.createElement('button');
+      button.id = `${name} Patches-dropdown-button`;
+      button.textContent = `${name} Patches:Manual`;
+      button.onclick = () => showDialog(name);
+      const remove = document.createElement('button');
+      remove.id = `${name} Patches-dropdown-button-remove-button`;
+      remove.textContent = 'Remove';
+      remove.onclick = () => { selected.delete(name); showFilters(); };
+      filters.append(button, remove);
+    }
+  }
+  function showDialog(name) {
+    dialogs.innerHTML = `<div id="dialog"><h1>Filter by: ${name} Patches</h1><div role="combobox" tabindex="0">Choose</div><button>Apply</button></div>`;
+    dialogs.querySelector('[role=combobox]').onclick = () => {
+      const option = document.createElement('div'); option.role = 'option'; option.textContent = 'Manual';
+      option.onclick = () => option.remove(); dialogs.append(option);
+    };
+    dialogs.querySelector('button').onclick = () => { selected.add(name); showFilters(); dialogs.replaceChildren(); };
+  }
+  document.querySelector('#fs-more-device-filters button').onclick = () => {
+    choices.innerHTML = '<input placeholder="Type to filter options..."><div role="option">OS Patches</div><div role="option">Software Patches</div>';
+    choices.querySelectorAll('[role=option]').forEach(option => option.onclick = () => {
+      const name = option.textContent.replace(' Patches', ''); choices.replaceChildren(); showDialog(name);
+    });
+  };
+  showFilters();
+  let pending = true, failed = true;
+  window.approvals = 0; window.applies = 0; window.mismatch = false;
+  const patchUI = document.querySelector('#patch-ui');
+  const patches = document.querySelector('#patches');
+  function openPatches() {
+    patchUI.innerHTML = `<div data-radix-popper-content-wrapper><div id="patch-dialog" role="dialog">Pending OS patches (${pending ? 1 : 0}) Failed OS patches (${failed ? 1 : 0})<ul id="pending-os-patches-portal">${pending ? '<li><p>Pending security patch</p><button aria-label="Actions">Actions</button></li>' : ''}</ul><ul id="failed-os-patches-portal">${failed ? '<li><p>Failed security patch</p><button aria-label="Actions">Actions</button></li>' : ''}</ul></div></div>`;
+    patchUI.querySelectorAll('li button').forEach(button => {
+      button.addEventListener('keydown', event => { if (event.key === 'Enter') button.click(); });
+      button.onclick = () => {
+        const isPending = button.closest('ul').id.startsWith('pending');
+        const menu = document.createElement('button'); menu.role = 'menuitem';
+        menu.dataset.testActionName = isPending ? 'Approve for this device' : 'Apply now';
+        menu.textContent = menu.dataset.testActionName;
+        menu.onclick = () => {
+          if (isPending) { pending = false; window.approvals++; patchUI.replaceChildren(); }
+          else {
+            patchUI.replaceChildren();
+            dialogs.innerHTML = `<div id="dialog">Approve and apply patch? You are about to approve and apply patch ${window.mismatch ? 'Different patch' : 'Failed security patch'} for policies.<button>Approve and apply now</button><button>Cancel</button></div>`;
+            const buttons = dialogs.querySelectorAll('button');
+            buttons[0].onclick = () => { failed = false; window.applies++; dialogs.replaceChildren(); if (!pending) patches.remove(); };
+            buttons[1].onclick = () => dialogs.replaceChildren();
+          }
+        };
+        patchUI.append(menu);
+      };
+    });
+  }
+  patches.onclick = openPatches;
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') patchUI.replaceChildren(); });
+</script></body></html>
