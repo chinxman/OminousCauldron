@@ -1,11 +1,10 @@
 *{box-sizing:border-box}
 body{margin:0;width:390px;background:#100e0c;color:#eee5d7;font:13px 'Segoe UI',sans-serif}
 main{padding:26px 26px 22px;background:radial-gradient(ellipse at 50% -8%,#33291e 0,transparent 52%)}
-.eye{position:relative;width:min(100%,284px);aspect-ratio:3;margin:0 auto 14px}
-.eye img,.eye canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
-.eye canvas{visibility:hidden}
-.eye[data-renderer=webgl] img{visibility:hidden}
-.eye[data-renderer=webgl] canvas{visibility:visible}
+.eye{height:80px;display:grid;place-items:center}
+.eye svg{width:76px;height:62px;fill:none;stroke:#e4c79c;stroke-width:1.65;animation:blink 7s infinite;filter:drop-shadow(0 0 12px #b4833f55)}
+.eye .glint{fill:#ffdda1;stroke:none}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
 .eyebrow{text-align:center;letter-spacing:.22em;font-size:9px;font-weight:700;color:#a58b68;margin:7px 0 9px}
 h1{text-align:center;font:24px Georgia,serif;letter-spacing:-.04em;color:#f0e3cf;margin:0}
 h1 span{color:#d4b78d}
@@ -26,4 +25,4 @@ button:disabled{opacity:.35;cursor:default}
 #status{color:#d6bd95;font-size:11px;font-weight:400;letter-spacing:0;margin:0;text-align:right}
 #log{background:#1b1713;border:1px solid #332a21;color:#cbbb9f;border-radius:12px;height:145px;overflow:auto;margin:0;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace}
 .note{font-size:11px;line-height:1.5;color:#827768;margin:13px 2px 0}
-@media (prefers-reduced-motion:reduce){button{transition:none}}
+@media (prefers-reduced-motion:reduce){.eye svg{animation:none}button{transition:none}}

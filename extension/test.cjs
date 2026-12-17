@@ -13,7 +13,7 @@ const assert = require('node:assert/strict');
     context = await chromium.launchPersistentContext(profile, {
       executablePath: process.env.EDGE_EXE || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
       headless: false,
-      args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`, '--enable-unsafe-swiftshader']
+      args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`]
     });
     const worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker', { timeout: 15000 });
     const extensionId = new URL(worker.url()).host;
@@ -48,31 +48,14 @@ const assert = require('node:assert/strict');
         return message.type === 'status' ? { running: false, stopping: false, outcome: 'Ready', lines: [], report: [], companies: [] } : { ok: true };
       };
     });
-    const shaderErrors = [];
-    popup.on('console', message => {
-      if (message.type() === 'error' && message.text().includes('Shader Error')) shaderErrors.push(message.text());
-    });
-    await popup.emulateMedia({ reducedMotion: 'no-preference' });
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     assert.equal(await popup.getByLabel('Preview only').count(), 0);
     assert.equal(await popup.getByRole('button', { name: 'Report' }).isEnabled(), true);
     await popup.getByRole('button', { name: 'Start' }).click();
     await popup.waitForFunction(() => window.__messages.some(message => message.type === 'start'));
     assert.equal(await popup.evaluate(() => window.__messages.find(message => message.type === 'start').preview), false);
-    const canvas = popup.locator('.eye[data-renderer="webgl"] canvas');
-    await canvas.waitFor();
-    const frame = await canvas.screenshot();
-    await popup.waitForTimeout(180);
-    assert.ok(!frame.equals(await canvas.screenshot()), 'Fire should animate without pointer movement');
-    assert.deepEqual(shaderErrors, [], 'The flame shader should compile');
-
-    await popup.emulateMedia({ reducedMotion: 'reduce' });
-    const fallback = popup.locator('.eye img');
-    await fallback.waitFor();
-    assert.equal(await popup.locator('.eye canvas').isVisible(), false);
-    assert.ok(await fallback.evaluate(img => img.naturalWidth > 0), 'Reduced motion should show the artwork');
-    await popup.emulateMedia({ reducedMotion: 'no-preference' });
-    await canvas.waitFor();
+    await popup.mouse.move(370, 250);
+    assert.match(await popup.locator('#pupil').getAttribute('transform'), /^translate\((?!0\.00 0\.00)[-\d.]+ [-\d.]+\)$/);
     await page.reload();
     await worker.evaluate(id => chrome.scripting.executeScript({ target: { tabId: id }, files: ['runner.js'] }), tabId);
     assert.deepEqual(await send('start', false), { ok: true });
