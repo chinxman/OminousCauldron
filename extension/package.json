@@ -1,0 +1,13 @@
+{
+  "name": "ominouscauldron-extension",
+  "private": true,
+  "scripts": {
+    "build:eye": "esbuild eye/main.js --bundle --minify --format=esm --supported:template-literal=false --loader:.glsl=text --legal-comments=eof --outfile=eye.bundle.js"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

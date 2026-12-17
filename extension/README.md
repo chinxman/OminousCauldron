@@ -9,3 +9,5 @@ The extension reads and interacts with NinjaOne only on `*.rmmservice.com` and `
 The workflow has been tested against a simulated Devices page in Edge. It has not yet been validated on a live NinjaOne account. Keep the desktop app available until it has been verified in your environment.
 
 For development, run `python extension/build_runner.py`, then `bun build extension/runner.generated.ts --target=browser --format=iife --outfile=extension/runner.js`. The browser workflow is generated from the desktop app's shared logic and the adapter files in this folder. Install Playwright separately and run `node extension/test.cjs` to test in an isolated Edge profile.
+
+The popup eye's source is in `eye/`. Run `npm ci --prefix extension` and `npm run --prefix extension build:eye` after editing it. The checked-in bundle lets the unpacked extension run without a build or external requests.
