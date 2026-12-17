@@ -6,6 +6,18 @@ const status = document.getElementById('status');
 const log = document.getElementById('log');
 let tabId;
 let latestReport;
+const pupil = document.getElementById('pupil');
+const eye = document.querySelector('.eye svg');
+function moveEye(event) {
+  const bounds = eye.getBoundingClientRect();
+  const dx = event.clientX - (bounds.left + bounds.width / 2);
+  const dy = event.clientY - (bounds.top + bounds.height / 2);
+  const distance = Math.max(140, Math.hypot(dx, dy));
+  pupil.setAttribute('transform', `translate(${(5 * dx / distance).toFixed(2)} ${(3 * dy / distance).toFixed(2)})`);
+}
+document.addEventListener('pointermove', moveEye);
+document.addEventListener('pointerleave', () => pupil.setAttribute('transform', 'translate(0 0)'));
+
 async function send(type, extra = {}) {
   return chrome.tabs.sendMessage(tabId, { source: 'friend-patch', type, ...extra });
 }
