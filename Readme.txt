@@ -5,7 +5,7 @@ Install Git and Microsoft Edge. In PowerShell, run:
     git clone https://github.com/chinxman/OminousCauldron.git
     cd OminousCauldron
 
-Alternatively, download and run Install-Windows.ps1 from this repository. It installs a Git checkout under %LOCALAPPDATA%\FriendPatchConsole\checkout, updates that checkout on later runs, and opens the app. Existing reports and settings in a separate ZIP copy remain in that copy; move them into the new checkout's app folder if needed.
+To update this folder, close the app and run Install-Windows.ps1 from the folder containing Start.cmd. It updates the current copy and opens it. For a downloaded ZIP, it replaces app files with the latest repository version while keeping reports and optional settings. For a Git checkout, it requires a clean main branch and uses a fast-forward update.
 
 Double-click Start.cmd in the repository folder. A startup window shows progress while it sets up the required Bun version and dependencies automatically. The first launch, dependency changes, and new Edge driver downloads need internet access. If setup fails, the window displays the error; close it and retry after addressing the problem.
 
