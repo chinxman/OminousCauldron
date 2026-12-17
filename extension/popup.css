@@ -1,8 +1,8 @@
 *{box-sizing:border-box}
-body{margin:0;width:390px;background:#100e0c;color:#eee5d7;font:13px 'Segoe UI',sans-serif}
+body{--accent-gold:#ddc29a;margin:0;width:390px;background:#100e0c;color:#eee5d7;font:13px 'Segoe UI',sans-serif}
 main{padding:26px 26px 22px;background:radial-gradient(ellipse at 50% -8%,#33291e 0,transparent 52%)}
 .eye{height:116px;display:grid;place-items:center}
-.eye canvas{width:160px;height:112px;filter:drop-shadow(0 0 8px #d9632744)}
+.eye canvas{width:160px;height:112px}
 .eyebrow{text-align:center;letter-spacing:.22em;font-size:9px;font-weight:700;color:#a58b68;margin:7px 0 9px}
 h1{text-align:center;font:24px Georgia,serif;letter-spacing:-.04em;color:#f0e3cf;margin:0}
 h1 span{color:#d4b78d}
@@ -12,7 +12,7 @@ h1 span{color:#d4b78d}
 .options input[type=checkbox]{accent-color:#d9bc90;width:15px;height:15px;margin:0}
 .options input[type=number]{width:46px;background:#100e0c;color:#efe1ce;border:1px solid #4a3b2c;border-radius:7px;padding:6px;text-align:center}
 .buttons{display:flex;gap:8px;margin-top:12px}
-button{background:#ddc29a;color:#211a13;border:1px solid #ddc29a;border-radius:10px;padding:10px 15px;font:600 13px 'Segoe UI',sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+button{background:var(--accent-gold);color:#211a13;border:1px solid var(--accent-gold);border-radius:10px;padding:10px 15px;font:600 13px 'Segoe UI',sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
 button:hover:not(:disabled){background:#efdbbc;border-color:#efdbbc}
 button:focus-visible,input:focus-visible{outline:2px solid #e2bb7b;outline-offset:2px}
 button:disabled{opacity:.35;cursor:default}

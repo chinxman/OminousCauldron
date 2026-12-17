@@ -4,6 +4,7 @@
   if (!ctx) return;
 
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const gold = getComputedStyle(canvas).getPropertyValue('--accent-gold').trim();
   const centerX = 80;
   const centerY = 56;
   const aimX = { position: 0, target: 0, velocity: 0 };
@@ -14,12 +15,13 @@
 
   const rim = new Path2D('M7 57 Q42 26 80 27 Q118 26 153 57 Q118 86 80 87 Q42 86 7 57Z');
   const opening = new Path2D('M14 57 Q46 34 80 33 Q114 34 146 57 Q114 81 80 82 Q46 81 14 57Z');
-  const upperEdge = new Path2D('M7 57 Q42 26 80 27 Q118 26 153 57');
   const lowerEdge = new Path2D('M20 62 Q49 84 80 84 Q113 83 140 63');
   const slit = new Path2D('M0 -21 Q-8 -5 -3 11 L0 22 Q8 5 3 -12Z');
+  const iris = new Path2D();
+  iris.ellipse(0, 0, 23, 28, 0, 0, Math.PI * 2);
 
   // Uneven shards around the iris give it texture using solid colors.
-  const shardColors = ['#f6a641', '#d75a20', '#7b251d', '#ec782a', '#aa3120'];
+  const shardColors = ['#a34c29', '#863721', '#57201b', '#b85127', '#75281e'];
   const shards = Array.from({ length: 22 }, (_, index) => {
     const angle = index * Math.PI / 11;
     const inner = 0.35 + 0.11 * Math.cos(index * 3.1);
@@ -31,6 +33,62 @@
     path.closePath();
     return path;
   });
+
+  const flameColors = ['#a23d24', '#df732f', '#efa64e', gold];
+  const flames = Array.from({ length: 17 }, (_, index) => ({
+    x: ((index * 7) % 17 - 8) * 2.6,
+    phase: (index * 0.618) % 1,
+    life: 1.05 + (index % 5) * 0.23,
+    width: 2.3 + (index % 4) * 0.85,
+    height: 11 + (index % 6) * 2.4,
+    curl: index % 2 === 0 ? 1 : -1,
+    color: flameColors[index % flameColors.length],
+  }));
+
+  function drawFire(elapsed) {
+    ctx.save();
+    ctx.clip(iris);
+    for (const flame of flames) {
+      const age = (elapsed / flame.life + flame.phase) % 1;
+      const heat = Math.sin(Math.PI * age);
+      const base = 29 - age * 59;
+      const sway = Math.sin(elapsed * 3.8 + flame.phase * 12);
+      const x = flame.x + sway * (1 + 4 * age);
+      const width = flame.width * (1 - age * 0.68);
+      const height = flame.height * (0.65 + heat * 0.55);
+      const curl = flame.curl * (1 + 6 * age) + sway * 3;
+
+      // Each ribbon climbs and narrows as its tip curls away from the base.
+      ctx.globalAlpha = heat * 0.88;
+      ctx.fillStyle = flame.color;
+      ctx.beginPath();
+      ctx.moveTo(x - width, base);
+      ctx.bezierCurveTo(x - width * 2, base - height * 0.6, x + curl, base - height * 0.65, x + curl, base - height);
+      ctx.bezierCurveTo(x + curl + width * 1.6, base - height * 0.47, x + width, base - height * 0.25, x + width, base);
+      ctx.quadraticCurveTo(x, base + width, x - width, base);
+      ctx.fill();
+
+      ctx.globalAlpha = heat * (1 - age) * 0.65;
+      ctx.strokeStyle = gold;
+      ctx.lineWidth = 0.55;
+      ctx.beginPath();
+      ctx.moveTo(x + width * 0.2, base - 1);
+      ctx.quadraticCurveTo(x - width * 0.5, base - height * 0.35, x + curl * 0.72, base - height * 0.7);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = '#ffe3a4';
+    for (let i = 0; i < 6; i++) {
+      const age = (elapsed / (1.15 + i * 0.13) + i * 0.37) % 1;
+      const x = (i - 2.5) * 6.8 + Math.sin(age * 5 + i) * 3;
+      const y = 24 - age * 52;
+      ctx.globalAlpha = 0.85 * Math.sin(Math.PI * age);
+      ctx.beginPath();
+      ctx.ellipse(x, y, 0.45 + (i % 3) * 0.2, 0.95, 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
 
   function advance(axis, dt, speed) {
     if (motion.matches) {
@@ -73,36 +131,38 @@
     ctx.translate(0, -centerY);
     ctx.fillStyle = '#64241d';
     ctx.fill(rim);
-    ctx.strokeStyle = '#b14c2c';
-    ctx.lineWidth = 1.5;
-    ctx.stroke(upperEdge);
     ctx.fillStyle = '#190e13';
     ctx.fill(opening);
 
     ctx.save();
     ctx.clip(opening);
     ctx.translate(centerX + x, centerY + y + 1);
-    ctx.fillStyle = '#b74123';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 22, 27, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillStyle = '#743020';
+    ctx.fill(iris);
     shards.forEach((shard, index) => {
       ctx.fillStyle = shardColors[index % shardColors.length];
       ctx.fill(shard);
     });
+    drawFire(elapsed);
 
     // Let the aperture breathe slowly between blinks.
     ctx.scale(1 + 0.22 * Math.sin(elapsed * 1.7), 1);
-    ctx.strokeStyle = '#ffbd57';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = gold;
+    ctx.lineWidth = 1.8;
     ctx.lineJoin = 'round';
     ctx.stroke(slit);
     ctx.fillStyle = '#120b12';
     ctx.fill(slit);
     ctx.restore();
 
-    ctx.strokeStyle = '#ed9350';
-    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = gold;
+    ctx.shadowColor = '#f4ad588f';
+    ctx.shadowBlur = 9 + 3 * Math.sin(elapsed * 3.2) + 2 * Math.sin(elapsed * 8.3);
+    ctx.lineWidth = 1.4;
+    ctx.stroke(rim);
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#f1b66c';
+    ctx.lineWidth = 0.75;
     ctx.stroke(lowerEdge);
     ctx.restore();
     if (!motion.matches) frame = requestAnimationFrame(draw);
