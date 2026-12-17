@@ -2,12 +2,19 @@
 body{margin:0;width:390px;background:#100e0c;color:#eee5d7;font:13px 'Segoe UI',sans-serif}
 main{padding:26px 26px 22px;background:radial-gradient(ellipse at 50% -8%,#33291e 0,transparent 52%)}
 .eye{height:116px;display:grid;place-items:center}
-.eye svg{width:158px;height:110px;overflow:visible;animation:blink 7s infinite;filter:drop-shadow(0 0 10px #f06b2266)}
+.eye svg{width:158px;height:110px;overflow:visible;animation:blink 7s infinite,eye-flicker 2.4s ease-in-out infinite alternate;filter:drop-shadow(0 0 10px #f06b2266)}
 .eye .flames{opacity:.95;filter:drop-shadow(0 0 5px #f0702a)}
 .eye .flame{transform-box:fill-box;transform-origin:center bottom;animation:flame-dance 1.15s ease-in-out infinite alternate}
 .eye .flame-two{animation-duration:.85s;animation-delay:-.4s}
 .eye .flame-three{animation-duration:1s;animation-delay:-.7s}
 .eye .flame-four{animation-duration:1.3s;animation-delay:-.25s}
+.eye .flame-inner{fill:#ffd15a;opacity:.75;animation-duration:.65s;animation-delay:-.3s;filter:drop-shadow(0 0 4px #ffb02b)}
+.eye .embers{fill:#ffe99b;filter:drop-shadow(0 0 3px #ff8c19)}
+.eye .ember{animation:ember-rise 2s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.eye .ember-two{animation-delay:-.8s;animation-duration:2.4s}
+.eye .ember-three{animation-delay:-1.4s;animation-duration:2.1s}
+.eye .ember-four{animation-delay:-.4s;animation-duration:1.8s}
+.eye .ember-five{animation-delay:-1.9s;animation-duration:2.6s}
 .eye .rays{fill:#87420f;stroke:#eea23e;stroke-width:.7;stroke-linejoin:round}
 .eye .lid-shadow{fill:#100806;stroke:none}
 .eye .lid-detail{fill:none;stroke:#fff0ba;stroke-width:.8;opacity:.9}
@@ -18,8 +25,10 @@ main{padding:26px 26px 22px;background:radial-gradient(ellipse at 50% -8%,#33291
 .eye .glint{fill:#fff0c1;stroke:none}
 .eye .lid-front{fill:none;stroke:#ff9e29;stroke-width:3;stroke-linejoin:round;filter:drop-shadow(0 0 3px #ff7112)}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
-@keyframes flame-dance{0%{transform:scale(.9,.82) rotate(-5deg);opacity:.55}100%{transform:scale(1.06,1.15) rotate(5deg);opacity:1}}
+@keyframes flame-dance{0%{transform:scale(.88,.72) rotate(-6deg);opacity:.5}45%{transform:scale(1.06,1.08) rotate(3deg);opacity:.95}100%{transform:scale(.97,1.24) rotate(7deg);opacity:.75}}
 @keyframes iris-glow{from{filter:brightness(.88)}to{filter:brightness(1.25) drop-shadow(0 0 4px #ed8b39)}}
+@keyframes eye-flicker{0%,100%{filter:drop-shadow(0 0 7px #f06b2255)}35%{filter:drop-shadow(0 0 14px #ff762299)}70%{filter:drop-shadow(0 0 9px #f8923280)}}
+@keyframes ember-rise{0%{opacity:0;transform:translate(0,3px) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(4px,-16px) scale(.85)}}
 .eyebrow{text-align:center;letter-spacing:.22em;font-size:9px;font-weight:700;color:#a58b68;margin:7px 0 9px}
 h1{text-align:center;font:24px Georgia,serif;letter-spacing:-.04em;color:#f0e3cf;margin:0}
 h1 span{color:#d4b78d}
@@ -40,4 +49,4 @@ button:disabled{opacity:.35;cursor:default}
 #status{color:#d6bd95;font-size:11px;font-weight:400;letter-spacing:0;margin:0;text-align:right}
 #log{background:#1b1713;border:1px solid #332a21;color:#cbbb9f;border-radius:12px;height:145px;overflow:auto;margin:0;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace}
 .note{font-size:11px;line-height:1.5;color:#827768;margin:13px 2px 0}
-@media (prefers-reduced-motion:reduce){.eye svg,.eye .flame,.eye .iris{animation:none}button{transition:none}}
+@media (prefers-reduced-motion:reduce){.eye svg,.eye .flame,.eye .iris,.eye .ember{animation:none}.eye .embers{display:none}button{transition:none}}

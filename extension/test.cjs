@@ -57,6 +57,7 @@ const assert = require('node:assert/strict');
     await popup.mouse.move(370, 250);
     assert.match(await popup.locator('#pupil').getAttribute('transform'), /^translate\((?!0\.00 0\.00)[-\d.]+ [-\d.]+\)$/);
     assert.equal(await popup.locator('.flame').first().evaluate(el => getComputedStyle(el).animationName), 'flame-dance');
+    assert.equal(await popup.locator('.ember').first().evaluate(el => getComputedStyle(el).animationName), 'ember-rise');
     await popup.emulateMedia({ reducedMotion: 'reduce' });
     assert.equal(await popup.locator('.flame').first().evaluate(el => getComputedStyle(el).animationName), 'none');
     await page.reload();
