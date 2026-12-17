@@ -2,22 +2,25 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>OminousCauldron</title><link rel="stylesheet" href="popup.css"></head>
 <body><main>
-  <div class="eye" aria-hidden="true"><svg viewBox="0 0 100 76">
+  <div class="eye" aria-hidden="true"><svg viewBox="0 0 160 112">
     <defs>
-      <radialGradient id="iris"><stop offset="0" stop-color="#ffe3a1"/><stop offset=".55" stop-color="#dc8542"/><stop offset="1" stop-color="#7d3526"/></radialGradient>
-      <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#f19a3b"/><stop offset=".55" stop-color="#dc5a25"/><stop offset="1" stop-color="#a72e1b" stop-opacity="0"/></linearGradient>
+      <radialGradient id="iris"><stop stop-color="#ffe986"/><stop offset=".38" stop-color="#ff9f16"/><stop offset=".75" stop-color="#b44109"/><stop offset="1" stop-color="#4b160d"/></radialGradient>
+      <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#ffdd65"/><stop offset=".35" stop-color="#ff901c"/><stop offset=".75" stop-color="#e84d10"/><stop offset="1" stop-color="#a72e1b" stop-opacity="0"/></linearGradient>
     </defs>
     <g class="flames" fill="url(#flame)">
-      <path class="flame flame-one" d="M20 31Q17 23 24 17Q22 23 28 24Q32 21 32 15Q39 23 34 28Z"/>
-      <path class="flame flame-two" d="M33 23Q30 14 38 8Q36 15 42 16Q46 13 45 5Q53 15 47 22Z"/>
-      <path class="flame flame-three" d="M53 22Q48 12 56 5Q55 13 61 16Q65 15 64 8Q73 16 67 24Z"/>
-      <path class="flame flame-four" d="M67 28Q65 21 71 15Q70 22 76 24Q80 23 77 17Q85 23 80 31Z"/>
+      <path class="flame flame-one" d="M23 57Q20 42 34 31Q31 43 40 43Q47 37 45 27Q58 39 52 49Z"/>
+      <path class="flame flame-two" d="M44 48Q40 30 54 18Q52 31 64 30Q71 25 68 15Q81 28 76 45Z"/>
+      <path class="flame flame-three" d="M64 45Q58 26 75 13Q82 7 80 1Q98 15 87 28Q98 27 99 18Q111 31 104 47Z"/>
+      <path class="flame flame-four" d="M100 48Q95 33 109 23Q106 35 117 38Q123 37 121 28Q135 39 130 57Z"/>
     </g>
-    <path class="rays" d="M50 2v12 M50 62v12 M30 12l5 10 M70 12l-5 10 M22 21l8 6 M78 21l-8 6 M30 64l5-10 M70 64l-5-10"/>
-    <path class="lid-shadow" d="M6 38Q26 14 50 18Q74 14 94 38Q74 62 50 58Q26 62 6 38Z"/>
-    <path class="lid-detail" d="M11 38Q29 22 50 22Q71 22 89 38 M13 40Q31 54 50 54Q69 54 87 40"/>
-    <g id="pupil"><ellipse class="iris" cx="50" cy="38" rx="11" ry="16"/><path class="iris-lines" d="M43 28l3 6 M57 28l-3 6 M43 48l3-6 M57 48l-3-6"/><path class="slit" d="M50 24Q45.5 38 50 52Q54.5 38 50 24Z"/><circle class="glint" cx="47" cy="32" r="1.4"/></g>
-    <path class="lid-front" d="M6 38Q26 14 50 18Q74 14 94 38Q74 62 50 58Q26 62 6 38Z"/>
+    <path class="rays" d="M52 84 43 102 61 89 M80 91 80 111 88 91 M108 84 118 102 99 89"/>
+    <path class="lid-shadow" d="M8 65Q42 32 80 34Q118 32 152 65Q118 98 80 96Q42 98 8 65Z"/>
+    <g id="pupil"><ellipse class="iris" cx="80" cy="65" rx="18" ry="26"/>
+      <path class="iris-lines" d="M66 48l7 9-9-3 9 8-10 3 10 4-9 8 10-4-8 11 M94 48l-7 9 9-3-9 8 10 3-10 4 9 8-10-4 8 11 M71 42l4 13 M89 42l-4 13 M71 88l4-13 M89 88l-4-13"/>
+      <path class="slit" d="M80 42Q72 65 80 88Q88 65 80 42Z"/><ellipse class="glint" cx="72" cy="48" rx="1.5" ry="3" transform="rotate(35 72 48)"/>
+    </g>
+    <path class="lid-front" d="M8 65Q42 32 80 34Q118 32 152 65Q118 98 80 96Q42 98 8 65Z"/>
+    <path class="lid-detail" d="M12 65Q43 37 80 38Q117 37 148 65Q117 93 80 92Q43 93 12 65Z"/>
   </svg></div>
   <p class="eyebrow">NINJAONE PATCH CONSOLE</p>
   <h1>Ominous<span>Cauldron</span></h1>
