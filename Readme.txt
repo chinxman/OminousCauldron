@@ -5,6 +5,8 @@ Install Git and Microsoft Edge. In PowerShell, run:
     git clone https://github.com/chinxman/OminousCauldron.git
     cd OminousCauldron
 
+Alternatively, download and run Install-Windows.ps1 from this repository. It installs a Git checkout under %LOCALAPPDATA%\FriendPatchConsole\checkout, updates that checkout on later runs, and opens the app. Existing reports and settings in a separate ZIP copy remain in that copy; move them into the new checkout's app folder if needed.
+
 Double-click Start.cmd in the repository folder. A startup window shows progress while it sets up the required Bun version and dependencies automatically. The first launch, dependency changes, and new Edge driver downloads need internet access. If setup fails, the window displays the error; close it and retry after addressing the problem.
 
 The window appears as Friend Patch Console in Task Manager. During a run, additional PowerShell, Bun, Edge, and Edge driver processes are expected. Stop the run and close the console normally; the dedicated Edge window stays open until you close it yourself. In Task Manager's Details view, enable Command line to identify processes by their app paths.
