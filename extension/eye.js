@@ -13,9 +13,6 @@
   let previousTime;
   let idleSince;
 
-  const rim = new Path2D('M7 57 Q42 26 80 27 Q118 26 153 57 Q118 86 80 87 Q42 86 7 57Z');
-  const opening = new Path2D('M14 57 Q46 34 80 33 Q114 34 146 57 Q114 81 80 82 Q46 81 14 57Z');
-  const lowerEdge = new Path2D('M20 62 Q49 84 80 84 Q113 83 140 63');
   const slit = new Path2D('M0 -21 Q-8 -5 -3 11 L0 22 Q8 5 3 -12Z');
   const iris = new Path2D();
   iris.ellipse(0, 0, 23, 28, 0, 0, Math.PI * 2);
@@ -44,6 +41,69 @@
     curl: index % 2 === 0 ? 1 : -1,
     color: flameColors[index % flameColors.length],
   }));
+
+  const ribbons = [
+    { lane: 0, width: 29, reach: 1, color: '#772b21' },
+    { lane: -0.54, width: 13, reach: 0.94, color: '#bb4827' },
+    { lane: 0.53, width: 13, reach: 0.88, color: '#a43a24' },
+    { lane: 0.04, width: 10, reach: 0.96, color: '#dc692e' },
+    { lane: -0.39, width: 7, reach: 0.82, color: '#f19a48' },
+    { lane: 0.42, width: 6, reach: 0.75, color: '#e8873c' },
+    { lane: -0.07, width: 4, reach: 0.7, color: gold },
+  ];
+
+  function flameEnvelope(progress) {
+    return Math.pow(1 - progress, 0.82);
+  }
+
+  function drawFlameWings(elapsed, gazeX) {
+    for (const side of [-1, 1]) {
+      ctx.save();
+      ctx.scale(side, 1);
+      const reach = 70 - side * gazeX;
+      const phase = side === 1 ? 1.7 : 0;
+
+      ribbons.forEach((ribbon, index) => {
+        const ripplePhase = elapsed * 6.5 + phase + index * 0.9;
+        const points = Array.from({ length: 26 }, (_, step) => {
+          const progress = step / 25;
+          const envelope = flameEnvelope(progress);
+          const x = 8 + (reach * ribbon.reach - 8) * progress;
+          // Crests travel outward as the phase advances, then taper to a point.
+          const wave = Math.sin(x * 0.23 - ripplePhase);
+          const curl = Math.sin(x * 0.41 - ripplePhase * 1.37) * 1.6;
+          const y = envelope * (ribbon.lane * 29 + wave * 4.3 + curl);
+          const width = envelope * ribbon.width * (0.84 + wave * 0.16);
+          return { x, top: y - width, bottom: y + width };
+        });
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].top);
+        for (const point of points) ctx.lineTo(point.x, point.top);
+        for (let i = points.length - 1; i >= 0; i--) ctx.lineTo(points[i].x, points[i].bottom);
+        ctx.closePath();
+        ctx.fillStyle = ribbon.color;
+        ctx.fill();
+      });
+
+      // Hot wisps stretch and fade as they pull away from the iris.
+      for (let i = 0; i < 11; i++) {
+        const age = (elapsed / (0.72 + (i % 4) * 0.16) + i * 0.618 + phase) % 1;
+        const x = 14 + (reach - 8) * age;
+        const lane = ((i * 7) % 11 - 5) * 4;
+        const y = (lane + 6 * Math.sin(age * 5 + i)) * flameEnvelope(age);
+        const tail = 3 + 14 * age;
+        const curl = Math.sin(age * 7 + i) * 5;
+        ctx.globalAlpha = Math.sin(Math.PI * age) * 0.85;
+        ctx.fillStyle = i % 3 === 0 ? gold : '#ff984d';
+        ctx.beginPath();
+        ctx.moveTo(x - tail, y - curl);
+        ctx.quadraticCurveTo(x - tail * 0.4, y - 1, x, y);
+        ctx.quadraticCurveTo(x - tail * 0.4, y + 2, x - tail, y - curl);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
 
   function drawFire(elapsed) {
     ctx.save();
@@ -129,14 +189,8 @@
     ctx.translate(0, centerY);
     ctx.scale(1, lidScale(elapsed));
     ctx.translate(0, -centerY);
-    ctx.fillStyle = '#64241d';
-    ctx.fill(rim);
-    ctx.fillStyle = '#190e13';
-    ctx.fill(opening);
-
-    ctx.save();
-    ctx.clip(opening);
     ctx.translate(centerX + x, centerY + y + 1);
+    drawFlameWings(elapsed, x);
     ctx.fillStyle = '#743020';
     ctx.fill(iris);
     shards.forEach((shard, index) => {
@@ -147,23 +201,8 @@
 
     // Let the aperture breathe slowly between blinks.
     ctx.scale(1 + 0.22 * Math.sin(elapsed * 1.7), 1);
-    ctx.strokeStyle = gold;
-    ctx.lineWidth = 1.8;
-    ctx.lineJoin = 'round';
-    ctx.stroke(slit);
     ctx.fillStyle = '#120b12';
     ctx.fill(slit);
-    ctx.restore();
-
-    ctx.strokeStyle = gold;
-    ctx.shadowColor = '#f4ad588f';
-    ctx.shadowBlur = 9 + 3 * Math.sin(elapsed * 3.2) + 2 * Math.sin(elapsed * 8.3);
-    ctx.lineWidth = 1.4;
-    ctx.stroke(rim);
-    ctx.shadowBlur = 0;
-    ctx.strokeStyle = '#f1b66c';
-    ctx.lineWidth = 0.75;
-    ctx.stroke(lowerEdge);
     ctx.restore();
     if (!motion.matches) frame = requestAnimationFrame(draw);
   }
