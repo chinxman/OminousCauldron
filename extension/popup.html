@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Friend Patch Console</title><link rel="stylesheet" href="popup.css"></head>
+<body>
+  <main>
+    <div class="eye" aria-hidden="true"><svg viewBox="0 0 64 52"><path d="M7 26 32 10 57 26 32 42Z M32 3v12 M32 37v12"/><circle cx="32" cy="26" r="5"/><circle class="glint" cx="32" cy="26" r="1.5"/></svg></div>
+    <p class="eyebrow">FRIEND PATCH CONSOLE</p>
+    <h1>Devices preview</h1>
+    <p class="intro">Open your NinjaOne Devices page, select your filters, and show the Organization column.</p>
+    <button id="scan" type="button">Preview this page</button>
+    <p id="status" role="status">Ready to preview</p>
+    <div id="results" class="results" aria-live="polite"></div>
+    <button id="download" class="secondary" type="button" disabled>Download report</button>
+    <p class="note">Read-only preview. Patch approval and additional pages are not yet supported.</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
