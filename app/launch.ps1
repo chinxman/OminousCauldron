@@ -14,12 +14,22 @@ $bunVersion = '1.4.5'
 $archiveHash = '3c081c73865e7a3453a9d514cc2ba3d699880621bcf67bb17241ff5194cb1d4b'
 $runtimeDir = Join-Path $env:LOCALAPPDATA 'FriendPatchConsole\runtime'
 $bun = Join-Path $runtimeDir "bun-$bunVersion-$($archiveHash.Substring(0,12)).exe"
+$splashState = Join-Path $env:TEMP ("friend-patch-startup-" + [guid]::NewGuid().ToString() + '.txt')
+function Set-StartupStatus([string]$Message) {
+    try { [IO.File]::WriteAllText($splashState, $Message) } catch { }
+    Write-Host $Message
+}
 try {
+    Set-StartupStatus 'Checking the app setup...'
+    Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -WindowStyle Hidden -ArgumentList @(
+        '-NoProfile','-STA','-ExecutionPolicy','Bypass','-File',('"' + (Join-Path $PSScriptRoot 'splash.ps1') + '"'),
+        '-StateFile',('"' + $splashState + '"'),'-ParentId',$PID
+    ) | Out-Null
     $null = New-Item -ItemType Directory -Path $runtimeDir -Force
     $setupLock = [IO.File]::Open((Join-Path $runtimeDir 'setup.lock'),'OpenOrCreate','ReadWrite','None')
     try {
         if (!(Test-Path -LiteralPath $bun -PathType Leaf)) {
-            Write-Host "Downloading Bun $bunVersion..."
+            Set-StartupStatus "Downloading the app runtime (Bun $bunVersion)..."
             $zip = Join-Path $runtimeDir 'bun-download.zip'
             $stagedBun = Join-Path $runtimeDir 'bun-download.exe'
             try {
@@ -42,6 +52,7 @@ try {
             }
         }
 
+        Set-StartupStatus 'Checking app dependencies...'
         Set-Location -LiteralPath $PSScriptRoot
         $lockHash = Get-Sha256 'bun.lock'
         $manifestHash = Get-Sha256 'package.json'
@@ -53,7 +64,7 @@ try {
             (Get-Content -Raw -LiteralPath $stamp).Trim() -ne $expected -or
             !(Test-Path -LiteralPath $driverHelper -PathType Leaf) -or
             !(Test-Path -LiteralPath $selenium -PathType Leaf)) {
-            Write-Host 'Installing app dependencies...'
+            Set-StartupStatus 'Installing app dependencies. This may take a few minutes...'
             if (Test-Path -LiteralPath $stamp) { Remove-Item -LiteralPath $stamp }
             & $bun install --frozen-lockfile --force
             if ($LASTEXITCODE) { throw "Bun dependency installation failed (exit $LASTEXITCODE)." }
@@ -67,10 +78,13 @@ try {
 
     $env:FRIEND_BUN_EXE = $bun
     $window = Join-Path $PSScriptRoot 'window.ps1'
+    Set-StartupStatus 'Opening Friend Patch Console...'
     Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -WindowStyle Hidden -ArgumentList @(
         '-NoProfile','-STA','-ExecutionPolicy','Bypass','-File',('"' + $window + '"')
     )
+    [IO.File]::WriteAllText("$splashState.done", 'done')
 } catch {
     [Console]::Error.WriteLine("App setup failed. $($_.Exception.Message)")
+    try { [IO.File]::WriteAllText("$splashState.error", "App setup failed. $($_.Exception.Message)") } catch { }
     exit 1
 }

@@ -1,7 +1,20 @@
-param([bool]$Preview,[string]$StopFile,[ValidateRange(0,10000)][int]$DelayMs = 0)
+param([bool]$Preview,[string]$StopFile,[ValidateRange(0,100)][int]$DelayMultiplier = 0)
 $env:FRIEND_STOP = $StopFile
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
+$delayFlags = @('--delay-multiplier',$DelayMultiplier)
+$delayFile = Join-Path $PSScriptRoot 'action-delay-ms.txt'
+if (Test-Path -LiteralPath $delayFile -PathType Leaf) {
+    $baseDelayMs = 0
+    $delayText = ([string](Get-Content -Raw -LiteralPath $delayFile)).Trim()
+    if ($delayText -notmatch '^[0-9]+$' -or ![int]::TryParse($delayText, [ref]$baseDelayMs)) {
+        throw 'Enter a non-negative whole number of milliseconds in app\action-delay-ms.txt.'
+    }
+    if ([long]$baseDelayMs * $DelayMultiplier -gt [int]::MaxValue) {
+        throw 'The base action delay times the multiplier exceeds the timer limit.'
+    }
+    $delayFlags += '--delay',$baseDelayMs
+}
 $urlFile = Join-Path $PSScriptRoot 'ninjaone-url.txt'
 $configuredOrigin = $null
 $edgeStartPage = 'about:blank'
@@ -21,9 +34,10 @@ if (!$edge) { throw 'Install Microsoft Edge first.' }
 $data = Join-Path $env:LOCALAPPDATA 'FriendPatchConsole'
 $profile = Join-Path $data 'Edge'
 $session = Join-Path $data ([guid]::NewGuid().ToString())
-$null = New-Item -ItemType Directory -Path $session -Force
+$null = New-Item -ItemType Directory -Path $data -Force
 $lock = [IO.File]::Open((Join-Path $data 'run.lock'),'OpenOrCreate','ReadWrite','None')
 try {
+    $null = New-Item -ItemType Directory -Path $session -Force
     $portFile = Join-Path $profile 'DevToolsActivePort'
     $port = $null
     if (Test-Path $portFile) {
@@ -98,7 +112,7 @@ try {
     foreach ($pass in 'os','software','unfiltered') {
         if (Test-Path -LiteralPath $StopFile) { throw "Stopped by user." }
         "Pass: $pass"
-        $flags = @('--port',$port,'--delay',$DelayMs)
+        $flags = @('--port',$port) + $delayFlags
         if ($pass -eq 'unfiltered') { $flags += '--unfiltered' } else { $flags += '--patches',$pass }
         if (!$Preview) { $flags += '--apply' }
         for ($attempt = 1; $attempt -le 3; $attempt++) {
@@ -123,4 +137,7 @@ try {
     }
     if ($reviewCount) { "All three passes finished with skipped patches. Check Dossier for details." }
     else { 'All three passes finished.' }
-} finally { $lock.Dispose() }
+} finally {
+    if (Test-Path -LiteralPath $session) { Remove-Item -LiteralPath $session -Recurse -Force -ErrorAction SilentlyContinue }
+    $lock.Dispose()
+}

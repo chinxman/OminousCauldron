@@ -1,5 +1,6 @@
 Add-Type -AssemblyName System.Windows.Forms
 $form = New-Object Windows.Forms.Form
+$form.Text = 'Friend Patch Console'
 $form.FormBorderStyle = 'None'
 $form.Width = 880
 $form.Height = 540
@@ -27,14 +28,13 @@ $sequence.Text = 'Start'
 $sequence.AutoSize = $true
 $sequence.Enabled = $false
 $delayLabel = New-Object Windows.Forms.Label
-$delayLabel.Text = 'Delay (ms)'
+$delayLabel.Text = 'Delay multiplier'
 $delayLabel.AutoSize = $true
 $delayLabel.ForeColor = '#D4BB92'
 $delayLabel.Margin = New-Object Windows.Forms.Padding(10,7,8,0)
 $delay = New-Object Windows.Forms.NumericUpDown
-$delay.AccessibleName = 'Delay in milliseconds'
-$delay.Maximum = 10000
-$delay.Increment = 100
+$delay.AccessibleName = 'Action delay multiplier (0 is fastest)'
+$delay.Maximum = 100
 $delay.Width = 74
 $delay.Margin = New-Object Windows.Forms.Padding(0,7,8,0)
 $delay.BackColor = '#211E1A'
@@ -119,6 +119,8 @@ $sequence.ForeColor = '#211C15'
 $preview.AutoSize = $true
 $preview.Margin = New-Object Windows.Forms.Padding(8,9,12,0)
 $title = New-Object Windows.Forms.Label
+# The animated eye redraws frequently; buffer its painting to reduce flicker.
+[Windows.Forms.Control].GetProperty('DoubleBuffered', [Reflection.BindingFlags]'Instance,NonPublic').SetValue($title, $true, $null)
 $title.AccessibleName = 'Window header'
 $title.Dock = 'Fill'
 $title.Height = 58
@@ -320,8 +322,8 @@ $start.Add_Click({
     $script:stopFile = Join-Path $env:TEMP (([guid]::NewGuid().ToString()) + ".stop")
     $stop.Enabled = $true
     $script:job = Start-Job -ScriptBlock {
-        param($worker,$previewMode,$signal,$delayMs)
-        & $worker $previewMode $signal $delayMs
+        param($worker,$previewMode,$signal,$delayMultiplier)
+        & $worker $previewMode $signal $delayMultiplier
     } -ArgumentList "$PSScriptRoot\run.ps1",$preview.Checked,$script:stopFile,([int]$delay.Value)
     $timer.Start()
 })

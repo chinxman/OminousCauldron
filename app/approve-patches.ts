@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { killDriverService } from "./keep-edge-open.cjs";
 import { By, Key } from "selenium-webdriver";
 import { Driver, Options, ServiceBuilder } from "selenium-webdriver/edge.js";
@@ -14,7 +15,8 @@ const { values } = parseArgs({ options: {
   company: { type: "string" },
   patches: { type: "string", default: "both" },
   devices: { type: "string" },
-  delay: { type: "string", default: "0" },
+  delay: { type: "string" },
+  "delay-multiplier": { type: "string" },
   port: { type: "string", default: "9222" }, help: { type: "boolean" },
   "self-test": { type: "boolean" },
 } });
@@ -25,10 +27,14 @@ if (values["self-test"]) {
   assert.ok(matchesPatchDialog('2026-11 Security Update  (26200.9974)', kbDialog, 'OS'));
   assert.ok(!matchesPatchDialog('2026-11 Security Update (26200.9975)', kbDialog, 'OS'));
   assert.ok(!matchesPatchDialog('2026-11 Security Update (KB9999999) (26200.9974)', kbDialog, 'OS'));
-  assert.equal(parseDelay('0'), 0);
-  assert.equal(parseDelay('500'), 500);
-  assert.throws(() => parseDelay('-1'), /delay/);
-  assert.throws(() => parseDelay('fast'), /delay/);
+  assert.equal(getActionDelay(), 0);
+  assert.equal(getActionDelay('500'), 500);
+  assert.equal(getActionDelay(undefined, '2'), 200);
+  assert.equal(getActionDelay('250', '3'), 750);
+  assert.equal(getActionDelay('250', '0'), 0);
+  assert.throws(() => getActionDelay('-1'), /delay/);
+  assert.throws(() => getActionDelay('100', 'fast'), /delay-multiplier/);
+  assert.throws(() => getActionDelay('1000000000', '3'), /Combined action delay/);
   assert.equal(menuMissedBeforeKeypress('Error: Missing control: approval'), true);
   assert.equal(menuMissedBeforeKeypress('Error: Connection lost after sending keys'), false);
   const page = { url: "https://example.test/#/deviceSearch", filters: "OS Patches:Manual", kinds: ["OS"] as PatchKind[], total: "1",
@@ -88,9 +94,10 @@ if (values["self-test"]) {
   process.exit(0);
 }
 if (values.help) {
-  console.log('bun approve-patches.ts [--company "Company name"] [--patches both|os|software] [--here] [--unfiltered] [--apply] [--delay 500] [--port 9222]');
+  console.log('bun approve-patches.ts [--company "Company name"] [--patches both|os|software] [--here] [--unfiltered] [--apply] [--delay 100] [--delay-multiplier 2] [--port 9222]');
   console.log("Selects the requested company (or keeps the current selection) and sets both patch filters to Manual. Default: preview only.");
-  console.log("--delay: extra milliseconds before each click or hover (default 0, fastest).");
+  console.log("--delay: base milliseconds per browser action (100 when only a multiplier is supplied).");
+  console.log("--delay-multiplier: scales the base delay. Use 0 for the fastest run. A standalone --delay still applies directly.");
   console.log('--unfiltered: remove both patch filters and check OS pending, OS failed, software pending, software failed on each device.');
   console.log('--here: start on the open Devices list and current results page; keep the current company unless --company is supplied.');
   console.log('--devices: optional comma-separated exact device names to limit a recovery run.');
@@ -98,19 +105,27 @@ if (values.help) {
 }
 if (!/^\d+$/.test(values.port!) || +values.port! < 1 || +values.port! > 65535) throw Error("Invalid port");
 if (!['both', 'os', 'software'].includes(values.patches!)) throw Error('--patches must be both, os, or software.');
-const actionDelay = parseDelay(values.delay!);
-function parseDelay(input: string) {
-  if (!/^\d+$/.test(input) || !Number.isSafeInteger(Number(input))) throw Error('--delay must be a non-negative integer in milliseconds.');
+const actionDelayMs = getActionDelay(values.delay, values["delay-multiplier"]);
+function parseDelay(input: string, option: string) {
+  if (!/^\d+$/.test(input) || !Number.isSafeInteger(Number(input))) throw Error(`${option} must be a non-negative integer.`);
   return Number(input);
+}
+function getActionDelay(base?: string, multiplier = base === undefined ? '0' : '1') {
+  const delayMs = parseDelay(base ?? '100', '--delay') * parseDelay(multiplier, '--delay-multiplier');
+  if (delayMs > 2_147_483_647) throw Error('Combined action delay exceeds the timer limit.');
+  return delayMs;
 }
 
 // Attach to the signed-in Edge instance; never launch or close its browser.
 const service = new ServiceBuilder(process.env.EDGE_DRIVER_PATH).setStdio('ignore').build();
 let driver: Driver | undefined;
 let stopping = false;
+const stopController = new AbortController();
+let pacingTimeMs = 0;
 function requestStop() {
   if (stopping) return;
   stopping = true;
+  stopController.abort();
   void killDriverService.call(service).catch(() => {});
   console.log('\nStopping automation; leaving Edge and the page open...');
 }
@@ -120,6 +135,16 @@ const stopTimer = setInterval(async () => {
   if (process.env.FRIEND_STOP && await Bun.file(process.env.FRIEND_STOP).exists()) requestStop();
 }, 200);
 stopTimer.unref();
+async function paceAction() {
+  if (stopping) throw Error('Stopped by user.');
+  if (!actionDelayMs) return;
+  const started = performance.now();
+  try {
+    await sleep(actionDelayMs, undefined, { signal: stopController.signal });
+  } finally {
+    pacingTimeMs += performance.now() - started;
+  }
+}
 async function read<T>(fn: (...args: any[]) => T, ...args: any[]): Promise<T> {
   if (stopping) throw Error('Stopped by user.');
   return driver!.executeAsyncScript(`
@@ -141,8 +166,9 @@ async function press(key: string, target?: Awaited<ReturnType<typeof uid>>) {
   await driver!.actions().sendKeys(({ Enter: Key.ENTER, Escape: Key.ESCAPE, ArrowRight: Key.ARROW_RIGHT } as Record<string, string>)[key]).perform();
 }
 async function waitFor<T>(fn: () => Promise<T>, description: string): Promise<NonNullable<T>> {
-  const deadline = Date.now() + 20000;
-  while (Date.now() < deadline) {
+  // Time spent pacing actions should not use up the page readiness budget.
+  const deadline = performance.now() - pacingTimeMs + 20000;
+  while (performance.now() - pacingTimeMs < deadline) {
     if (stopping) throw Error('Stopped by user.');
     const result = await fn();
     if (result) return result as NonNullable<T>;
@@ -177,7 +203,7 @@ async function settled(selector: string, allowMissing = false) {
   return result !== "missing";
 }
 async function click(selector: string, allowMissing = false) {
-  if (actionDelay) await Bun.sleep(actionDelay);
+  await paceAction();
   if (!await settled(selector, allowMissing)) return false;
   await read(() => {
     if (location.hash !== '#/deviceSearch') throw Error('Devices list changed; stopped before clicking.');
@@ -192,17 +218,24 @@ async function click(selector: string, allowMissing = false) {
   }
   return true;
 }
-async function activate(selector: string) {
-  await read(selector => {
-    const item = document.querySelector<HTMLElement>(selector);
-    if (!item || !item.getClientRects().length || item.getAttribute('aria-disabled') === 'true' || item.matches(':disabled')) throw Error(`Missing control: ${selector}`);
+async function activate(selector: string, allowMissing = false) {
+  return read((selector, allowMissing) => {
+    const item = [...document.querySelectorAll<HTMLElement>(selector)].find(e =>
+      e.getClientRects().length && e.getAttribute('aria-disabled') !== 'true' && !e.matches(':disabled'));
+    if (!item) {
+      if (allowMissing) return false;
+      throw Error(`Missing control: ${selector}`);
+    }
     item.click();
     return true;
-  }, selector);
+  }, selector, allowMissing);
 }
 async function dismiss() {
   if (!await read(() => [...document.querySelectorAll('[data-radix-popper-content-wrapper]')].some(e => e.getClientRects().length > 0))) return;
-  for (let i = 0; i < 3; i++) await press('Escape');
+  for (let i = 0; i < 3; i++) {
+    await paceAction();
+    await press('Escape');
+  }
   await waitFor(() => read(() => ![...document.querySelectorAll('[data-radix-popper-content-wrapper]')]
     .some(e => e.getClientRects().length > 0)), "menus to close");
 }
@@ -274,6 +307,7 @@ async function popover(kind: PatchKind, phase: "Pending" | "Failed" = "Pending")
 async function openPatches(row: Row, kind: PatchKind, phase: "Pending" | "Failed" = "Pending") {
   await dismiss();
   // Health cells render on demand; scroll the row into view before reading them.
+  await paceAction();
   await waitFor(() => read(id => {
     const row = document.getElementById(id);
     if (!row) return true; // Recheck the filtered table before using this row.
@@ -326,7 +360,7 @@ async function prepareApproval(selector: string) {
     if (state.ready) return action;
     try {
       if (state.parent) {
-        if (actionDelay) await Bun.sleep(actionDelay);
+        await paceAction();
         await press('ArrowRight', await uid(state.parent));
       } else {
         // Opening a menu is safe to repeat; the approval itself is never retried.
@@ -356,13 +390,14 @@ async function control(selector: string, text: string, optional = false) {
   return optional ? find() : waitFor(find, text);
 }
 async function fill(selector: string, value: string) {
-  if (actionDelay) await Bun.sleep(actionDelay);
+  await paceAction();
   await waitFor(() => read(selector => {
     const e = document.querySelector(selector);
     return e && e.getClientRects().length > 0 && !e.matches(':disabled');
   }, selector), 'input to become ready');
   const input = await uid(selector);
   await input.clear();
+  await paceAction();
   if (stopping) throw Error('Stopped by user.');
   await input.sendKeys(value);
 }
@@ -387,14 +422,13 @@ async function applyFailed(row: Row, kind: PatchKind) {
     const title = patches.titles[index];
     const menuAction = '[role="menuitem"][data-test-action-name="Apply now"]';
     const menu = await waitFor(async () => {
-      const opened = await read(selector => {
-        const item = [...document.querySelectorAll<HTMLElement>(selector)].find(e =>
-          e.getClientRects().length && e.getAttribute('aria-disabled') !== 'true' && !e.matches(':disabled'));
-        if (!item) return false;
-        item.click();
-        return true;
-      }, menuAction);
-      if (opened) return 'ready';
+      const ready = !actionDelayMs || await read(selector =>
+        [...document.querySelectorAll<HTMLElement>(selector)].some(e =>
+          e.getClientRects().length && e.getAttribute('aria-disabled') !== 'true' && !e.matches(':disabled')), menuAction);
+      if (ready) {
+        await paceAction();
+        if (await activate(menuAction, true)) return 'ready';
+      }
       try {
         const latest = await openPatches(row, kind, 'Failed');
         const position = latest?.titles.indexOf(title) ?? -1;
@@ -408,8 +442,9 @@ async function applyFailed(row: Row, kind: PatchKind) {
     }, 'failed patch Apply now menu');
     if (menu === 'gone') { requested.add(title); continue; }
 
+    const readDialog = () => read(() => document.querySelector<HTMLElement>('#dialog')?.innerText ?? '');
     const confirm = await waitFor(async () => {
-      const dialog = await read(() => document.querySelector<HTMLElement>('#dialog')?.innerText ?? '');
+      const dialog = await readDialog();
       if (!dialog.includes('Approve and apply patch?')) return null;
       if (!matchesPatchDialog(title, dialog, kind)) {
         const cancel = await control('#dialog button', 'Cancel');
@@ -421,6 +456,10 @@ async function applyFailed(row: Row, kind: PatchKind) {
         if (!deferred) throw new PatchDialogMismatch('Apply now dialog refers to a different patch.');
         console.log(`Skipped for review: ${row.name} | ${kind} | ${title}`);
         return 'skipped';
+      }
+      if (values.apply && actionDelayMs) {
+        await paceAction();
+        if (await readDialog() !== dialog) return null;
       }
       return control('#dialog button', 'Approve and apply now');
     }, 'Approve and apply now confirmation');
@@ -528,7 +567,10 @@ try {
   } while (!connected && !stopping);
   if (!connected) throw Error('Stopped while waiting for the Devices tab.');
   const cancel = await control('#dialog button', 'Cancel', true);
-  if (cancel) await activate(cancel);
+  if (cancel) {
+    await paceAction();
+    await activate(cancel);
+  }
   await dismiss();
   let page = await configureFilters();
   validatePage(page);
@@ -569,7 +611,7 @@ try {
           report.push(attempt);
           await waitFor(async () => {
             const action = await prepareApproval(before.selector);
-            if (actionDelay) await Bun.sleep(actionDelay);
+            await paceAction();
             const currentPage = await readPage();
             validatePage(currentPage);
             if (!currentPage.kinds.includes(kind)) throw Error(`${kind} Patches: Manual filter changed; stopped.`);
