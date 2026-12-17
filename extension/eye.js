@@ -64,16 +64,17 @@
       const phase = side === 1 ? 1.7 : 0;
 
       ribbons.forEach((ribbon, index) => {
-        const ripplePhase = elapsed * 6.5 + phase + index * 0.9;
+        const ripplePhase = elapsed * 12 + phase + index * 0.9;
+        const tip = (reach + 5 * Math.sin(elapsed * 5.2 + phase + index * 1.4)) * ribbon.reach;
         const points = Array.from({ length: 26 }, (_, step) => {
           const progress = step / 25;
           const envelope = flameEnvelope(progress);
-          const x = 8 + (reach * ribbon.reach - 8) * progress;
+          const x = 8 + (tip - 8) * progress;
           // Crests travel outward as the phase advances, then taper to a point.
           const wave = Math.sin(x * 0.23 - ripplePhase);
-          const curl = Math.sin(x * 0.41 - ripplePhase * 1.37) * 1.6;
-          const y = envelope * (ribbon.lane * 29 + wave * 4.3 + curl);
-          const width = envelope * ribbon.width * (0.84 + wave * 0.16);
+          const curl = Math.sin(x * 0.41 - ripplePhase * 1.37) * 3.5;
+          const y = envelope * (ribbon.lane * 29 + wave * 7 + curl);
+          const width = envelope * ribbon.width * (0.8 + wave * 0.25);
           return { x, top: y - width, bottom: y + width };
         });
         ctx.beginPath();
@@ -85,20 +86,34 @@
         ctx.fill();
       });
 
-      // Hot wisps stretch and fade as they pull away from the iris.
-      for (let i = 0; i < 11; i++) {
-        const age = (elapsed / (0.72 + (i % 4) * 0.16) + i * 0.618 + phase) % 1;
-        const x = 14 + (reach - 8) * age;
-        const lane = ((i * 7) % 11 - 5) * 4;
-        const y = (lane + 6 * Math.sin(age * 5 + i)) * flameEnvelope(age);
-        const tail = 3 + 14 * age;
-        const curl = Math.sin(age * 7 + i) * 5;
-        ctx.globalAlpha = Math.sin(Math.PI * age) * 0.85;
+      // Bright tongues accelerate outward and curl as they stretch and cool.
+      for (let i = 0; i < 10; i++) {
+        const age = (elapsed / (0.58 + (i % 4) * 0.14) + i * 0.618 + phase) % 1;
+        const travel = age * (0.55 + 0.45 * age);
+        const heat = Math.sin(Math.PI * age);
+        const x = 16 + (reach - 7) * travel;
+        const lane = ((i * 7) % 10 - 4.5) * 4.6;
+        const y = (lane + 10 * Math.sin(age * 6 + i)) * flameEnvelope(travel);
+        const tail = 9 + 21 * age;
+        const curl = Math.sin(age * 8 + i) * 11;
+        const width = 5 * heat;
+        ctx.globalAlpha = 0.95 * heat;
         ctx.fillStyle = i % 3 === 0 ? gold : '#ff984d';
         ctx.beginPath();
         ctx.moveTo(x - tail, y - curl);
-        ctx.quadraticCurveTo(x - tail * 0.4, y - 1, x, y);
-        ctx.quadraticCurveTo(x - tail * 0.4, y + 2, x - tail, y - curl);
+        ctx.bezierCurveTo(x - tail * 0.65, y - curl, x - tail * 0.3, y - width, x, y);
+        ctx.bezierCurveTo(x - tail * 0.4, y + width * 2, x - tail * 0.7, y - curl + width, x - tail, y - curl);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = '#ffd99a';
+      for (let i = 0; i < 7; i++) {
+        const age = (elapsed / (0.8 + i * 0.07) + i * 0.37 + phase) % 1;
+        const x = 20 + (reach - 13) * age;
+        const y = ((i % 4) - 1.5) * 8 * (1 - age) + Math.sin(age * 4 + i) * 5;
+        ctx.globalAlpha = 0.95 * Math.sin(Math.PI * age);
+        ctx.beginPath();
+        ctx.ellipse(x, y, 1.15 + age * 0.7, 0.55, 0.15 * Math.cos(i), 0, Math.PI * 2);
         ctx.fill();
       }
       ctx.restore();
@@ -182,11 +197,12 @@
     const returning = aimX.target === 0 && aimY.target === 0;
     const x = advance(aimX, dt, returning ? 7 : 10);
     const y = advance(aimY, dt, returning ? 7 : 10);
+    const hover = 10 * Math.sin(elapsed * 2.1);
 
     ctx.setTransform(canvas.width / 160, 0, 0, canvas.height / 112, 0, 0);
     ctx.clearRect(0, 0, 160, 112);
     ctx.save();
-    ctx.translate(0, centerY);
+    ctx.translate(0, centerY + hover);
     ctx.scale(1, lidScale(elapsed));
     ctx.translate(0, -centerY);
     ctx.translate(centerX + x, centerY + y + 1);
