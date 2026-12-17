@@ -117,7 +117,10 @@ function getActionDelay(base?: string, multiplier = base === undefined ? '0' : '
 }
 
 // Attach to the signed-in Edge instance; never launch or close its browser.
-const service = new ServiceBuilder(process.env.EDGE_DRIVER_PATH).setStdio('ignore').build();
+const driverPath = process.env.FRIEND_DRIVER_PATH_BASE64
+  ? Buffer.from(process.env.FRIEND_DRIVER_PATH_BASE64, 'base64').toString('utf8')
+  : process.env.EDGE_DRIVER_PATH;
+const service = new ServiceBuilder(driverPath).setStdio('ignore').build();
 let driver: Driver | undefined;
 let stopping = false;
 const stopController = new AbortController();
@@ -548,6 +551,9 @@ const applyRequests = new Set<string>();
 let companies: string[] = [];
 let connected = false;
 try {
+  if (driverPath && !await Bun.file(driverPath).exists()) {
+    throw Error('The Edge driver path could not be read by the app. Update the app and retry driver setup.');
+  }
   if (process.env.PATCH_RETRY_LEDGER) {
     const saved = await Bun.file(process.env.PATCH_RETRY_LEDGER).json();
     if (!Array.isArray(saved) || saved.some(key => typeof key !== 'string')) throw Error('Invalid patch retry ledger.');

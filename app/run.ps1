@@ -110,6 +110,10 @@ try {
     if (!$env:EDGE_DRIVER_PATH -or !(Test-Path -LiteralPath $env:EDGE_DRIVER_PATH -PathType Leaf)) {
         throw 'The Edge driver could not be found after setup. Check internet access and try again.'
     }
+    # Pass an ASCII-only environment value so Windows account names survive the
+    # PowerShell-to-Bun boundary without depending on a console code page.
+    $env:FRIEND_DRIVER_PATH_BASE64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($env:EDGE_DRIVER_PATH))
+    'Driver path prepared (Unicode support v2).'
     $env:FRIEND_SCOPE = Join-Path $session 'scope.json'
     $env:PATCH_RETRY_LEDGER = Join-Path $session 'retry.json'
     [IO.File]::WriteAllText($env:PATCH_RETRY_LEDGER,'[]')
