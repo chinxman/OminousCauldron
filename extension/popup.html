@@ -2,28 +2,7 @@
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>OminousCauldron</title><link rel="stylesheet" href="popup.css"></head>
 <body><main>
-  <div class="eye" aria-hidden="true"><svg viewBox="0 0 160 112">
-    <defs>
-      <radialGradient id="iris"><stop stop-color="#ffe986"/><stop offset=".38" stop-color="#ff9f16"/><stop offset=".75" stop-color="#b44109"/><stop offset="1" stop-color="#4b160d"/></radialGradient>
-      <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#ffdd65"/><stop offset=".35" stop-color="#ff901c"/><stop offset=".75" stop-color="#e84d10"/><stop offset="1" stop-color="#a72e1b" stop-opacity="0"/></linearGradient>
-    </defs>
-    <g class="flames" fill="url(#flame)">
-      <path class="flame flame-one" d="M23 57Q20 42 34 31Q31 43 40 43Q47 37 45 27Q58 39 52 49Z"/>
-      <path class="flame flame-two" d="M44 48Q40 30 54 18Q52 31 64 30Q71 25 68 15Q81 28 76 45Z"/>
-      <path class="flame flame-three" d="M64 45Q58 26 75 13Q82 7 80 1Q98 15 87 28Q98 27 99 18Q111 31 104 47Z"/>
-      <path class="flame flame-four" d="M100 48Q95 33 109 23Q106 35 117 38Q123 37 121 28Q135 39 130 57Z"/>
-      <path class="flame flame-inner" d="M52 43Q51 32 62 26Q58 36 68 37Q75 32 75 22Q88 31 82 41Q90 39 92 31Q103 39 100 44Z"/>
-    </g>
-    <g class="embers"><circle class="ember ember-one" cx="40" cy="34" r="1.4"/><circle class="ember ember-two" cx="62" cy="20" r="1.1"/><circle class="ember ember-three" cx="108" cy="29" r="1.5"/><circle class="ember ember-four" cx="123" cy="42" r="1"/><circle class="ember ember-five" cx="91" cy="13" r="1.2"/></g>
-    <path class="rays" d="M52 84 43 102 61 89 M80 91 80 111 88 91 M108 84 118 102 99 89"/>
-    <path class="lid-shadow" d="M8 65Q42 32 80 34Q118 32 152 65Q118 98 80 96Q42 98 8 65Z"/>
-    <g id="pupil"><ellipse class="iris" cx="80" cy="65" rx="18" ry="26"/>
-      <path class="iris-lines" d="M66 48l7 9-9-3 9 8-10 3 10 4-9 8 10-4-8 11 M94 48l-7 9 9-3-9 8 10 3-10 4 9 8-10-4 8 11 M71 42l4 13 M89 42l-4 13 M71 88l4-13 M89 88l-4-13"/>
-      <path class="slit" d="M80 42Q72 65 80 88Q88 65 80 42Z"/><ellipse class="glint" cx="72" cy="48" rx="1.5" ry="3" transform="rotate(35 72 48)"/>
-    </g>
-    <path class="lid-front" d="M8 65Q42 32 80 34Q118 32 152 65Q118 98 80 96Q42 98 8 65Z"/>
-    <path class="lid-detail" d="M12 65Q43 37 80 38Q117 37 148 65Q117 93 80 92Q43 93 12 65Z"/>
-  </svg></div>
+  <div class="eye" aria-hidden="true"><canvas id="eye-canvas" width="320" height="224"></canvas></div>
   <p class="eyebrow">NINJAONE PATCH CONSOLE</p>
   <h1>Ominous<span>Cauldron</span></h1>
   <p class="intro">Open your Devices page, choose your filters, and show the Organization column.</p>
@@ -32,4 +11,4 @@
   <div class="activity-heading"><span>ACTIVITY</span><p id="status" role="status">Ready</p></div>
   <pre id="log" aria-live="polite">Waiting on you</pre>
   <p class="note">Keep the Devices tab open during the run. You can close this panel and reopen it to check progress.</p>
-</main><script src="popup.js"></script></body></html>
+</main><script src="eye.js"></script><script src="popup.js"></script></body></html>
