@@ -1,4 +1,10 @@
-Windows x64 setup
+Browser extensions
+
+For Chrome or Edge, open chrome://extensions or edge://extensions, enable Developer mode, choose Load unpacked, and select the chrome folder.
+
+For Firefox, open about:debugging#/runtime/this-firefox, choose Load Temporary Add-on, and select firefox\manifest.json. The temporary add-on lasts until Firefox restarts.
+
+Windows x64 desktop app setup
 
 Install Git and Microsoft Edge. In PowerShell, run:
 

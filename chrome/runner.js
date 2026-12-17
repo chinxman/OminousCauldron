@@ -1,5 +1,5 @@
 (() => {
-  // extension/runner.generated.ts
+  // chrome/runner.generated.ts
   if (!globalThis.__friendPatchRunner) {
     let isDevicesPage2 = function() {
       const host = location.hostname.toLowerCase();
@@ -77,6 +77,7 @@
     };
     isDevicesPage = isDevicesPage2, patchTypeFinished = patchTypeFinished2, menuMissedBeforeKeypress = menuMissedBeforeKeypress2, manualKinds = manualKinds2, inspectPage = inspectPage2, pageLoaded = pageLoaded2, validatePage = validatePage2, patchKinds = patchKinds2, inspectPopover = inspectPopover2, matchesPatchDialog = matchesPatchDialog2;
     globalThis.__friendPatchRunner = true;
+    const extensionApi = globalThis.browser ?? chrome;
 
     class PatchDialogMismatch extends Error {
     }
@@ -95,7 +96,7 @@
     const lines = [];
     const values = { apply: false, unfiltered: false, patches: "os", here: false, company: undefined, devices: undefined };
     async function persistReport() {
-      await chrome.storage.local.set({ friendPatchReport: { createdAt: new Date().toISOString(), apply: values.apply, companies, report, log: lines } });
+      await extensionApi.storage.local.set({ friendPatchReport: { createdAt: new Date().toISOString(), apply: values.apply, companies, report, log: lines } });
     }
     const console = { log: (...args) => {
       lines.push(args.map((value) => typeof value === "string" ? value : JSON.stringify(value)).join(" "));
@@ -654,8 +655,8 @@
         await persistReport().catch(() => {});
       }
     }
-    chrome.runtime.onMessage.addListener((message, sender, reply) => {
-      if (sender.id !== chrome.runtime.id || message?.source !== "friend-patch")
+    extensionApi.runtime.onMessage.addListener((message, sender, reply) => {
+      if (sender.id !== extensionApi.runtime.id || message?.source !== "friend-patch")
         return;
       if (message.type === "status")
         reply({ running, stopping, outcome, apply: values.apply, lines, report, companies });

@@ -35,8 +35,8 @@ async function startRun(preview: boolean, multiplier: number) {
     await persistReport().catch(() => {});
   }
 }
-chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (sender.id !== chrome.runtime.id || message?.source !== 'friend-patch') return;
+extensionApi.runtime.onMessage.addListener((message, sender, reply) => {
+  if (sender.id !== extensionApi.runtime.id || message?.source !== 'friend-patch') return;
   if (message.type === 'status') reply({ running, stopping, outcome, apply: values.apply, lines, report, companies });
   else if (message.type === 'stop') { stopping = true; reply({ ok: true }); }
   else if (message.type === 'start') {

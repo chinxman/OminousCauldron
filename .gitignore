@@ -3,5 +3,5 @@
 /app/reports/
 /app/ninjaone-url.txt
 /app/action-delay-ms.txt
-/extension/node_modules/
-/extension/runner.generated.ts
+/chrome/node_modules/
+/chrome/runner.generated.ts

@@ -1,4 +1,4 @@
-// Run with Playwright installed: node extension/test.cjs
+// Run with Playwright installed: node chrome/test.cjs
 const { chromium } = require('playwright');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -40,10 +40,11 @@ const assert = require('node:assert/strict');
     assert.equal(await page.locator('#filters button').count(), 0, 'Final pass removes patch filters');
     const popup = await context.newPage();
     await popup.addInitScript(() => {
+      const extensionApi = globalThis.browser ?? globalThis.chrome;
       window.__messages = [];
-      chrome.tabs.query = async () => [{ id: 1 }];
-      chrome.scripting.executeScript = async () => [];
-      chrome.tabs.sendMessage = async (id, message) => {
+      extensionApi.tabs.query = async () => [{ id: 1 }];
+      extensionApi.scripting.executeScript = async () => [];
+      extensionApi.tabs.sendMessage = async (id, message) => {
         window.__messages.push(message);
         return message.type === 'status' ? { running: false, stopping: false, outcome: 'Ready', lines: [], report: [], companies: [] } : { ok: true };
       };

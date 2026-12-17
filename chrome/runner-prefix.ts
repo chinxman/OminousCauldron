@@ -1,6 +1,7 @@
 // This script runs in the selected tab's isolated extension world.
 if (!(globalThis as any).__friendPatchRunner) {
 (globalThis as any).__friendPatchRunner = true;
+const extensionApi = (globalThis as any).browser ?? chrome;
 class PatchDialogMismatch extends Error {}
 class DeviceRowMissing extends Error {}
 let stopping = false;
@@ -15,7 +16,7 @@ let companies: string[] = [];
 const lines: string[] = [];
 const values = { apply: false, unfiltered: false, patches: 'os', here: false, company: undefined as string | undefined, devices: undefined as string | undefined };
 async function persistReport() {
-  await chrome.storage.local.set({ friendPatchReport: { createdAt: new Date().toISOString(), apply: values.apply, companies, report, log: lines } });
+  await extensionApi.storage.local.set({ friendPatchReport: { createdAt: new Date().toISOString(), apply: values.apply, companies, report, log: lines } });
 }
 const console = { log: (...args: unknown[]) => {
   lines.push(args.map(value => typeof value === 'string' ? value : JSON.stringify(value)).join(' '));

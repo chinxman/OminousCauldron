@@ -4,6 +4,7 @@ const download = document.getElementById('download');
 const delay = document.getElementById('delay');
 const status = document.getElementById('status');
 const log = document.getElementById('log');
+const extensionApi = globalThis.browser ?? globalThis.chrome;
 let tabId;
 let latestReport;
 const pupil = document.getElementById('pupil');
@@ -19,7 +20,7 @@ document.addEventListener('pointermove', moveEye);
 document.addEventListener('pointerleave', () => pupil.setAttribute('transform', 'translate(0 0)'));
 
 async function send(type, extra = {}) {
-  return chrome.tabs.sendMessage(tabId, { source: 'friend-patch', type, ...extra });
+  return extensionApi.tabs.sendMessage(tabId, { source: 'friend-patch', type, ...extra });
 }
 async function refresh() {
   if (!tabId) return;
@@ -38,10 +39,10 @@ async function refresh() {
 }
 start.addEventListener('click', async () => {
   try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const [tab] = await extensionApi.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id) throw new Error('Select the NinjaOne Devices tab first.');
     tabId = tab.id;
-    await chrome.scripting.executeScript({ target: { tabId }, files: ['runner.js'] });
+    await extensionApi.scripting.executeScript({ target: { tabId }, files: ['runner.js'] });
     const response = await send('start', { preview: false, multiplier: Number(delay.value) });
     if (response.error) throw new Error(response.error);
     await refresh();
@@ -58,9 +59,9 @@ download.addEventListener('click', () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 (async () => {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const [tab] = await extensionApi.tabs.query({ active: true, currentWindow: true });
   tabId = tab?.id;
-  const saved = await chrome.storage.local.get('friendPatchReport');
+  const saved = await extensionApi.storage.local.get('friendPatchReport');
   if (saved.friendPatchReport) { latestReport = saved.friendPatchReport; download.disabled = false; }
   await refresh();
   setInterval(refresh, 500);
