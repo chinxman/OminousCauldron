@@ -1,2 +1,28 @@
-*{box-sizing:border-box}body{margin:0;width:390px;background:#141210;color:#eee2cc;font:14px 'Segoe UI',sans-serif}main{padding:24px}.eye{height:66px;text-align:center}.eye svg{width:66px;height:54px;fill:none;stroke:#e1c9a1;stroke-width:2;animation:blink 7s infinite}.eye .glint{fill:#f3cb88;stroke:none}@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}.eyebrow{font-size:10px;letter-spacing:.18em;color:#a99476;text-align:center}h1{font:25px Georgia,serif;text-align:center;color:#e1c9a1;margin:8px 0 14px}.intro,.note{color:#bca98f;line-height:1.5}button{background:#e1c9a1;color:#211c15;border:0;border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer}button:disabled{opacity:.4;cursor:default}.secondary{background:#39332c;color:#eee2cc}#status{color:#d6bd95}.results{background:#211e1a;border-radius:14px;max-height:220px;overflow:auto;margin:14px 0}.device{padding:12px 14px;border-bottom:1px solid #39332c}.device:last-child{border:0}.device strong{display:block}.device span{display:block;color:#bca98f;margin-top:4px}.note{font-size:12px;margin-bottom:0}
-.options{display:flex;align-items:center;justify-content:space-between;margin:18px 0}.options input[type=number]{width:52px;background:#39332c;color:#eee2cc;border:0;border-radius:5px;padding:5px}.buttons{display:flex;gap:8px}#log{background:#211e1a;border-radius:14px;height:160px;overflow:auto;margin:14px 0;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;width:390px;background:#100e0c;color:#eee5d7;font:13px 'Segoe UI',sans-serif}
+main{padding:26px 26px 22px;background:radial-gradient(ellipse at 50% -8%,#33291e 0,transparent 52%)}
+.eye{height:80px;display:grid;place-items:center}
+.eye svg{width:76px;height:62px;fill:none;stroke:#e4c79c;stroke-width:1.65;animation:blink 7s infinite;filter:drop-shadow(0 0 12px #b4833f55)}
+.eye .glint{fill:#ffdda1;stroke:none}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+.eyebrow{text-align:center;letter-spacing:.22em;font-size:9px;font-weight:700;color:#a58b68;margin:7px 0 9px}
+h1{text-align:center;font:24px Georgia,serif;letter-spacing:-.04em;color:#f0e3cf;margin:0}
+h1 span{color:#d4b78d}
+.intro{text-align:center;line-height:1.55;color:#a99c8a;margin:13px 5px 20px}
+.options{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;background:#211c17;border:1px solid #393025;border-radius:12px;color:#d8cab7}
+.options label{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.options input[type=checkbox]{accent-color:#d9bc90;width:15px;height:15px;margin:0}
+.options input[type=number]{width:46px;background:#100e0c;color:#efe1ce;border:1px solid #4a3b2c;border-radius:7px;padding:6px;text-align:center}
+.buttons{display:flex;gap:8px;margin-top:12px}
+button{background:#ddc29a;color:#211a13;border:1px solid #ddc29a;border-radius:10px;padding:10px 15px;font:600 13px 'Segoe UI',sans-serif;cursor:pointer;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){background:#efdbbc;border-color:#efdbbc}
+button:focus-visible,input:focus-visible{outline:2px solid #e2bb7b;outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+.buttons button:first-child{flex:1}
+.secondary{background:#211c17;color:#d9c7ad;border-color:#393025}
+.secondary:hover:not(:disabled){background:#342b21;border-color:#68543b}
+.activity-heading{display:flex;align-items:center;justify-content:space-between;margin:22px 2px 8px;font-size:10px;letter-spacing:.14em;color:#96836b;font-weight:700}
+#status{color:#d6bd95;font-size:11px;font-weight:400;letter-spacing:0;margin:0;text-align:right}
+#log{background:#1b1713;border:1px solid #332a21;color:#cbbb9f;border-radius:12px;height:145px;overflow:auto;margin:0;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace}
+.note{font-size:11px;line-height:1.5;color:#827768;margin:13px 2px 0}
+@media (prefers-reduced-motion:reduce){.eye svg{animation:none}button{transition:none}}

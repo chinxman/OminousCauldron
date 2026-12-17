@@ -1,4 +1,4 @@
-# Friend Patch Console extension
+# OminousCauldron extension
 
 In Edge, open `edge://extensions`, enable Developer mode, choose **Load unpacked**, and select this `extension` folder. Chrome users can use `chrome://extensions` in the same way. After pulling changes, reload the extension on that page.
 

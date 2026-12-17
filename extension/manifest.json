@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Friend Patch Console",
-  "version": "0.2.0",
+  "name": "OminousCauldron",
+  "version": "0.2.1",
   "description": "Review and approve NinjaOne patches from the Devices page.",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["https://*.rmmservice.com/*"],
   "background": { "service_worker": "background.js" },
-  "action": { "default_title": "Friend Patch Console", "default_popup": "popup.html" }
+  "icons": { "16": "icons/eye-16.png", "32": "icons/eye-32.png", "48": "icons/eye-48.png", "128": "icons/eye-128.png" },
+  "action": { "default_title": "OminousCauldron", "default_popup": "popup.html", "default_icon": { "16": "icons/eye-16.png", "32": "icons/eye-32.png" } }
 }
