@@ -39,9 +39,21 @@ const assert = require('node:assert/strict');
     assert.equal(await page.evaluate(() => window.approvals + window.applies), 0, 'Preview must not submit actions');
     assert.equal(await page.locator('#filters button').count(), 0, 'Final pass removes patch filters');
     const popup = await context.newPage();
+    await popup.addInitScript(() => {
+      window.__messages = [];
+      chrome.tabs.query = async () => [{ id: 1 }];
+      chrome.scripting.executeScript = async () => [];
+      chrome.tabs.sendMessage = async (id, message) => {
+        window.__messages.push(message);
+        return message.type === 'status' ? { running: false, stopping: false, outcome: 'Ready', lines: [], report: [], companies: [] } : { ok: true };
+      };
+    });
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-    assert.equal(await popup.getByLabel('Preview only').isChecked(), true);
+    assert.equal(await popup.getByLabel('Preview only').count(), 0);
     assert.equal(await popup.getByRole('button', { name: 'Report' }).isEnabled(), true);
+    await popup.getByRole('button', { name: 'Start' }).click();
+    await popup.waitForFunction(() => window.__messages.some(message => message.type === 'start'));
+    assert.equal(await popup.evaluate(() => window.__messages.find(message => message.type === 'start').preview), false);
     await popup.mouse.move(370, 250);
     assert.match(await popup.locator('#pupil').getAttribute('transform'), /^translate\((?!0\.00 0\.00)[-\d.]+ [-\d.]+\)$/);
     await page.reload();

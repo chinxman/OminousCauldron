@@ -1,7 +1,6 @@
 const start = document.getElementById('start');
 const stop = document.getElementById('stop');
 const download = document.getElementById('download');
-const preview = document.getElementById('preview');
 const delay = document.getElementById('delay');
 const status = document.getElementById('status');
 const log = document.getElementById('log');
@@ -28,7 +27,7 @@ async function refresh() {
     const state = await send('status');
     start.disabled = state.running;
     stop.disabled = !state.running || state.stopping;
-    preview.disabled = delay.disabled = state.running;
+    delay.disabled = state.running;
     if (state.lines.length) log.textContent = state.lines.join('\n');
     status.textContent = state.running && state.stopping ? 'Stopping...' : state.outcome;
     if (state.report.length) {
@@ -43,7 +42,7 @@ start.addEventListener('click', async () => {
     if (!tab?.id) throw new Error('Select the NinjaOne Devices tab first.');
     tabId = tab.id;
     await chrome.scripting.executeScript({ target: { tabId }, files: ['runner.js'] });
-    const response = await send('start', { preview: preview.checked, multiplier: Number(delay.value) });
+    const response = await send('start', { preview: false, multiplier: Number(delay.value) });
     if (response.error) throw new Error(response.error);
     await refresh();
   } catch (error) { status.textContent = error.message || String(error); }
