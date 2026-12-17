@@ -3,15 +3,23 @@ body{margin:0;width:390px;background:#100e0c;color:#eee5d7;font:13px 'Segoe UI',
 main{padding:26px 26px 22px;background:radial-gradient(ellipse at 50% -8%,#33291e 0,transparent 52%)}
 .eye{height:88px;display:grid;place-items:center}
 .eye svg{width:104px;height:79px;overflow:visible;animation:blink 7s infinite;filter:drop-shadow(0 0 12px #bf622d55)}
+.eye .flames{opacity:.8;filter:drop-shadow(0 0 4px #f0702a)}
+.eye .flame{transform-box:fill-box;transform-origin:center bottom;animation:flame-dance 1.15s ease-in-out infinite alternate}
+.eye .flame-two{animation-duration:.85s;animation-delay:-.4s}
+.eye .flame-three{animation-duration:1s;animation-delay:-.7s}
+.eye .flame-four{animation-duration:1.3s;animation-delay:-.25s}
 .eye .rays{fill:none;stroke:#a66a3c;stroke-width:1.2;stroke-linecap:round}
 .eye .lid-shadow{fill:#2c1712;stroke:none}
 .eye .lid-detail{fill:none;stroke:#ad653b;stroke-width:1}
 .eye .iris{fill:url(#iris);stroke:#e0a45f;stroke-width:1}
+.eye .iris{animation:iris-glow 1.8s ease-in-out infinite alternate}
 .eye .iris-lines{fill:none;stroke:#78341f;stroke-width:1}
 .eye .slit{fill:#1b0d0b;stroke:none}
 .eye .glint{fill:#fff0c1;stroke:none}
 .eye .lid-front{fill:none;stroke:#e6bd84;stroke-width:1.7;stroke-linejoin:round}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes flame-dance{0%{transform:scale(.9,.82) rotate(-5deg);opacity:.55}100%{transform:scale(1.06,1.15) rotate(5deg);opacity:1}}
+@keyframes iris-glow{from{filter:brightness(.88)}to{filter:brightness(1.25) drop-shadow(0 0 4px #ed8b39)}}
 .eyebrow{text-align:center;letter-spacing:.22em;font-size:9px;font-weight:700;color:#a58b68;margin:7px 0 9px}
 h1{text-align:center;font:24px Georgia,serif;letter-spacing:-.04em;color:#f0e3cf;margin:0}
 h1 span{color:#d4b78d}
@@ -32,4 +40,4 @@ button:disabled{opacity:.35;cursor:default}
 #status{color:#d6bd95;font-size:11px;font-weight:400;letter-spacing:0;margin:0;text-align:right}
 #log{background:#1b1713;border:1px solid #332a21;color:#cbbb9f;border-radius:12px;height:145px;overflow:auto;margin:0;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace}
 .note{font-size:11px;line-height:1.5;color:#827768;margin:13px 2px 0}
-@media (prefers-reduced-motion:reduce){.eye svg{animation:none}button{transition:none}}
+@media (prefers-reduced-motion:reduce){.eye svg,.eye .flame,.eye .iris{animation:none}button{transition:none}}
