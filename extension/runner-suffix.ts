@@ -41,7 +41,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
   else if (message.type === 'stop') { stopping = true; reply({ ok: true }); }
   else if (message.type === 'start') {
     if (running) { reply({ error: 'A run is already in progress.' }); return; }
-    if (location.protocol !== 'https:' || !location.hostname.toLowerCase().endsWith('.rmmservice.com') || location.hash !== '#/deviceSearch') {
+    if (!isDevicesPage()) {
       reply({ error: 'Open the NinjaOne Devices page first.' }); return;
     }
     const multiplier = Number(message.multiplier);

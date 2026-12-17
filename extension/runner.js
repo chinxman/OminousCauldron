@@ -1,7 +1,10 @@
 (() => {
   // extension/runner.generated.ts
   if (!globalThis.__friendPatchRunner) {
-    let patchTypeFinished2 = function(current, expected, kind) {
+    let isDevicesPage2 = function() {
+      const host = location.hostname.toLowerCase();
+      return location.protocol === "https:" && (host === "app.ninjarmm.com" || host.endsWith(".rmmservice.com")) && location.hash === "#/deviceSearch";
+    }, patchTypeFinished2 = function(current, expected, kind) {
       if (!current)
         throw new DeviceRowMissing("Device left the current results.");
       if (current.id !== expected.id || current.name !== expected.name || current.company !== expected.company) {
@@ -72,7 +75,7 @@
       const confirmed = text.match(/You are about to approve and apply patch (.+?) for policies\./)?.[1];
       return confirmed?.replace(/ \(KB\d+\)(?= \(\d+(?:\.\d+)+\)$)/, "") === expected;
     };
-    patchTypeFinished = patchTypeFinished2, menuMissedBeforeKeypress = menuMissedBeforeKeypress2, manualKinds = manualKinds2, inspectPage = inspectPage2, pageLoaded = pageLoaded2, validatePage = validatePage2, patchKinds = patchKinds2, inspectPopover = inspectPopover2, matchesPatchDialog = matchesPatchDialog2;
+    isDevicesPage = isDevicesPage2, patchTypeFinished = patchTypeFinished2, menuMissedBeforeKeypress = menuMissedBeforeKeypress2, manualKinds = manualKinds2, inspectPage = inspectPage2, pageLoaded = pageLoaded2, validatePage = validatePage2, patchKinds = patchKinds2, inspectPopover = inspectPopover2, matchesPatchDialog = matchesPatchDialog2;
     globalThis.__friendPatchRunner = true;
 
     class PatchDialogMismatch extends Error {
@@ -114,7 +117,7 @@
     async function read(fn, ...args) {
       if (stopping)
         throw Error("Stopped by user.");
-      if (location.protocol !== "https:" || !location.hostname.endsWith(".rmmservice.com") || location.hash !== "#/deviceSearch")
+      if (!isDevicesPage2())
         throw Error("Devices page changed; stopped.");
       return fn(...args);
     }
@@ -664,7 +667,7 @@
           reply({ error: "A run is already in progress." });
           return;
         }
-        if (location.protocol !== "https:" || !location.hostname.toLowerCase().endsWith(".rmmservice.com") || location.hash !== "#/deviceSearch") {
+        if (!isDevicesPage2()) {
           reply({ error: "Open the NinjaOne Devices page first." });
           return;
         }
@@ -678,6 +681,7 @@
       }
     });
   }
+  var isDevicesPage;
   var patchTypeFinished;
   var menuMissedBeforeKeypress;
   var manualKinds;

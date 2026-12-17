@@ -33,8 +33,12 @@ async function paceAction() {
 }
 async function read<T>(fn: (...args: any[]) => T, ...args: any[]): Promise<T> {
   if (stopping) throw Error('Stopped by user.');
-  if (location.protocol !== 'https:' || !location.hostname.endsWith('.rmmservice.com') || location.hash !== '#/deviceSearch') throw Error('Devices page changed; stopped.');
+  if (!isDevicesPage()) throw Error('Devices page changed; stopped.');
   return fn(...args);
+}
+function isDevicesPage() {
+  const host = location.hostname.toLowerCase();
+  return location.protocol === 'https:' && (host === 'app.ninjarmm.com' || host.endsWith('.rmmservice.com')) && location.hash === '#/deviceSearch';
 }
 async function press(key: string, target?: HTMLElement) {
   if (stopping) throw Error('Stopped by user.');

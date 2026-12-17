@@ -19,9 +19,10 @@ const assert = require('node:assert/strict');
     const extensionId = new URL(worker.url()).host;
     const page = context.pages()[0] || await context.newPage();
     const fixture = fs.readFileSync(path.join(extension, 'test-fixture.html'), 'utf8');
-    await page.route('https://example.rmmservice.com/**', route => route.fulfill({ contentType: 'text/html', body: fixture }));
-    await page.goto('https://example.rmmservice.com/#/deviceSearch');
-    const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ url: 'https://example.rmmservice.com/*' }))[0].id);
+    const host = process.env.TEST_NINJA_HOST || 'example.rmmservice.com';
+    await page.route(`https://${host}/**`, route => route.fulfill({ contentType: 'text/html', body: fixture }));
+    await page.goto(`https://${host}/#/deviceSearch`);
+    const tabId = await worker.evaluate(async host => (await chrome.tabs.query({ url: `https://${host}/*` }))[0].id, host);
     await worker.evaluate(id => chrome.scripting.executeScript({ target: { tabId: id }, files: ['runner.js'] }), tabId);
     const send = (type, preview = true, multiplier = 0) => worker.evaluate(({ id, type, preview, multiplier }) => chrome.tabs.sendMessage(id, { source: 'friend-patch', type, preview, multiplier }), { id: tabId, type, preview, multiplier });
     assert.deepEqual(await send('start'), { ok: true });
@@ -80,7 +81,7 @@ const assert = require('node:assert/strict');
     }
     assert.equal(state.running, false, 'Stop should finish the run');
     assert.equal(await page.evaluate(() => window.approvals + window.applies), 0, 'Stopped run must not submit actions');
-    console.log('Edge extension preview and approval workflows passed on a simulated page.');
+    console.log(`Edge extension preview and approval workflows passed on simulated ${host}.`);
   } finally {
     if (context) await context.close();
     const resolved = fs.realpathSync(profile);

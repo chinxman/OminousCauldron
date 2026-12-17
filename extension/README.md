@@ -2,9 +2,9 @@
 
 In Edge, open `edge://extensions`, enable Developer mode, choose **Load unpacked**, and select this `extension` folder. Chrome users can use `chrome://extensions` in the same way. After pulling changes, reload the extension on that page.
 
-Open a NinjaOne `*.rmmservice.com` Devices page, set the desired device and organization filters, and show the Organization column. Click the extension icon. **Preview only** is selected by default. Start runs the OS, software, and unfiltered passes. Clear Preview only to approve pending patches and request Apply now for failed patches. Keep the Devices tab open; the popup can be closed and reopened. Stop requests cancellation. Report downloads the latest report as JSON.
+Open a NinjaOne Devices page on `*.rmmservice.com` or `app.ninjarmm.com`, set the desired device and organization filters, and show the Organization column. Click the extension icon. **Preview only** is selected by default. Start runs the OS, software, and unfiltered passes. Clear Preview only to approve pending patches and request Apply now for failed patches. Keep the Devices tab open; the popup can be closed and reopened. Stop requests cancellation. Report downloads the latest report as JSON.
 
-The extension reads and interacts with NinjaOne only on `*.rmmservice.com`; custom NinjaOne domains are not currently supported. Reports are stored in the browser until replaced by the next run. If a tab is closed during a run, an attempted action may already have taken effect; check the report and NinjaOne before retrying.
+The extension reads and interacts with NinjaOne only on `*.rmmservice.com` and `app.ninjarmm.com`; other custom NinjaOne domains are not currently supported. Reports are stored in the browser until replaced by the next run. If a tab is closed during a run, an attempted action may already have taken effect; check the report and NinjaOne before retrying.
 
 The workflow has been tested against a simulated Devices page in Edge. It has not yet been validated on a live NinjaOne account. Keep the desktop app available until it has been verified in your environment.
 
