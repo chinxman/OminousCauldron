@@ -41,6 +41,8 @@ const assert = require('node:assert/strict');
     await popup.goto(`chrome-extension://${extensionId}/popup.html`);
     assert.equal(await popup.getByLabel('Preview only').isChecked(), true);
     assert.equal(await popup.getByRole('button', { name: 'Report' }).isEnabled(), true);
+    await popup.mouse.move(370, 250);
+    assert.match(await popup.locator('#pupil').getAttribute('transform'), /^translate\((?!0\.00 0\.00)[-\d.]+ [-\d.]+\)$/);
     await page.reload();
     await worker.evaluate(id => chrome.scripting.executeScript({ target: { tabId: id }, files: ['runner.js'] }), tabId);
     assert.deepEqual(await send('start', false), { ok: true });
