@@ -1,6 +1,9 @@
 param([bool]$Preview,[string]$StopFile,[ValidateRange(0,100)][int]$DelayMultiplier = 0)
 $env:FRIEND_STOP = $StopFile
 $ErrorActionPreference = 'Stop'
+# Selenium Manager emits UTF-8 JSON, including paths with non-ASCII usernames.
+[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+$OutputEncoding = [Text.UTF8Encoding]::new($false)
 Set-Location $PSScriptRoot
 $delayFlags = @('--delay-multiplier',$DelayMultiplier)
 $delayFile = Join-Path $PSScriptRoot 'action-delay-ms.txt'
@@ -101,9 +104,12 @@ try {
             }
         }
         if ($setup.ExitCode) { throw 'Driver setup failed. Check internet access and retry.' }
-        $json = Get-Content -Raw -LiteralPath $managerOutput
+        $json = [IO.File]::ReadAllText($managerOutput, [Text.Encoding]::UTF8)
     } finally { $setup.Dispose() }
     $env:EDGE_DRIVER_PATH = ($json | ConvertFrom-Json).result.driver_path
+    if (!$env:EDGE_DRIVER_PATH -or !(Test-Path -LiteralPath $env:EDGE_DRIVER_PATH -PathType Leaf)) {
+        throw 'The Edge driver could not be found after setup. Check internet access and try again.'
+    }
     $env:FRIEND_SCOPE = Join-Path $session 'scope.json'
     $env:PATCH_RETRY_LEDGER = Join-Path $session 'retry.json'
     [IO.File]::WriteAllText($env:PATCH_RETRY_LEDGER,'[]')

@@ -193,7 +193,11 @@ async function settled(selector: string, allowMissing = false) {
       if (e.getAttribute('aria-disabled') === 'true' || e.matches(':disabled') || e.getAnimations({ subtree: true }).some(a => a.playState === 'running')) return "";
       const r = e.getBoundingClientRect();
       // Wait for a browser render, not a fixed number of milliseconds.
-      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      // Background or occluded Edge windows can throttle animation frames.
+      await new Promise<void>(resolve => {
+        const timeout = setTimeout(resolve, 250);
+        requestAnimationFrame(() => { clearTimeout(timeout); resolve(); });
+      });
       const next = e.getBoundingClientRect();
       if (r.x !== next.x || r.y !== next.y || r.width !== next.width || r.height !== next.height) return '';
       const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
@@ -557,7 +561,9 @@ try {
     for (const handle of await driver.getAllWindowHandles()) {
       if (prior && handle !== prior.handle) continue;
       await driver.switchTo().window(handle);
-      if (!await read((origin: string) => location.origin === origin && location.hash === '#/deviceSearch', process.env.NINJAONE_ORIGIN)) continue;
+      // URL lookup does not require a JavaScript execution context in each tab.
+      const url = new URL(await driver.getCurrentUrl());
+      if (url.origin !== process.env.NINJAONE_ORIGIN || url.hash !== '#/deviceSearch') continue;
       if (!prior) await Bun.write(scopeFile, JSON.stringify({ handle }));
       connected = true;
       break;
@@ -676,6 +682,9 @@ try {
   }
 } catch (error) {
   report.push({ status: "stopped", error: String(error) });
+  if (/no such execution context|execution context was destroyed/i.test(String(error))) {
+    console.error('The Devices page changed or reloaded while Edge was responding. Wait for it to finish loading, then start again. Review the report before retrying.');
+  }
   console.error(String(error));
   process.exitCode = stopping ? 130 : error instanceof PatchDialogMismatch ? 75 : 1;
 } finally {
