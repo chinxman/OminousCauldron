@@ -9,7 +9,7 @@ main{padding:26px 26px 22px;background:radial-gradient(ellipse at 50% -8%,#33291
 h1{text-align:center;font:24px Georgia,serif;letter-spacing:-.04em;color:#f0e3cf;margin:0}
 h1 span{color:#d4b78d}
 .intro{text-align:center;line-height:1.55;color:#a99c8a;margin:13px 5px 20px}
-.options{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px;background:#211c17;border:1px solid #393025;border-radius:12px;color:#d8cab7}
+.options{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;background:#211c17;border:1px solid #393025;border-radius:12px;color:#d8cab7}
 .options label{display:flex;align-items:center;gap:7px;white-space:nowrap}
 .options input[type=checkbox]{accent-color:#d9bc90;width:15px;height:15px;margin:0}
 .options input[type=number]{width:46px;background:#100e0c;color:#efe1ce;border:1px solid #4a3b2c;border-radius:7px;padding:6px;text-align:center}
